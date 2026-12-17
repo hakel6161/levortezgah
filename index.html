@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tezgah kesim planı</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d6a63">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ecec;--card:#fff;--ink:#182a2e;--soft:#56696d;--line:#c3cecf;--acc:#0d6a63;--on:#fff;--p:#a9d3cc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a1c;--card:#19272a;--ink:#e6eeee;--soft:#9db1b4;--line:#34494d;--acc:#5cc4b8;--on:#06201d;--p:#24564f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a1c;--card:#19272a;--ink:#e6eeee;--soft:#9db1b4;--line:#34494d;--acc:#5cc4b8;--on:#06201d;--p:#24564f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:26px;margin:4px 0 12px}h2{font-size:18px;margin:22px 0 8px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0;width:100%}
+input[type=checkbox]{width:auto}
+button{cursor:pointer}
+.go{background:var(--acc);color:var(--on);border:0;font-weight:600;padding:14px;margin-top:10px;display:block;text-align:center;border-radius:6px;cursor:pointer}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:14px;color:var(--soft)}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:6px;margin-bottom:12px}
+.row .n{grid-column:1/-1}
+svg{width:100%;height:auto;display:block;margin-bottom:4px}
+.note{color:var(--soft);font-size:14px}
+</style></head><body><main>
+<h1>Tezgah kesim planı</h1>
+<h2>Ayarlar (cm)</h2>
+<div class="g">
+<label>Ön alın<select id="alin"><option>3.7</option><option>3</option><option>2.5</option></select></label>
+<label>Testere payı<input id="kerf" type="number" step="0.1" value="0.5"></label>
+<label>Plaka boyu<input id="W" type="number" value="320"></label>
+<label>Plaka eni<input id="H" type="number" value="160"></label>
+<label>Kenar tıraşı (her kenar)<input id="trim" type="number" step="0.1" value="1"></label>
+</div>
+<p><label><input type="checkbox" id="damar"> Damarlı taş (parçalar döndürülmesin)</label><br>
+<label><input type="checkbox" id="ek" checked> Uzun ön alın şeridi ekli olabilir</label></p>
+<h2>Parçalar</h2>
+<p class="note">Boy × en. “Tezgah arası” yüksekliğinden ön alın kalınlığı düşülür. Boru kapama: “Diğer” satırında boyu boş bırakıp en (8, 9, 10…) ve adet yazın.</p>
+<div id="list"></div>
+<button id="add">Parça ekle</button>
+<label style="display:block;margin-top:10px">Ön alın yapılacak kenar boyları (noktalı virgülle ayırın)<input id="kenar" inputmode="text" placeholder="316; 60"></label>
+<h2>Evye ve ocak yeri (cm)</h2>
+<p class="note">İlk tezgah parçasına çizilir; derinlikte ortalanır.</p>
+<div class="g">
+<label>Evye merkezi, sağ uçtan<input id="em" inputmode="decimal"></label><label>Ocak merkezi, sağ uçtan<input id="om" inputmode="decimal"></label>
+<label>Evye kesim boyu<input id="eb" inputmode="decimal"></label><label>Ocak kesim boyu<input id="ob" inputmode="decimal"></label>
+<label>Evye kesim eni<input id="ee" inputmode="decimal"></label><label>Ocak kesim eni<input id="oe" inputmode="decimal"></label>
+</div>
+<label style="display:block;margin-top:8px">Bir plakanın fiyatı (TL)<input id="fiyat" inputmode="numeric"></label>
+<h2>Priz delikleri (cm)</h2>
+<p class="note">İlk tezgah arasının sağ ucundan ve alt kenarından.</p>
+<div class="g"><label>1. grup, sağdan<input id="p1" placeholder="229; 222"></label><label>Yükseklik<input id="y1" inputmode="decimal"></label>
+<label>2. grup, sağdan<input id="p2" placeholder="52; 45"></label><label>Yükseklik<input id="y2" inputmode="decimal"></label></div>
+<label style="display:block;margin-top:8px">Metretül fiyatı (TL)<input id="mf" inputmode="decimal"></label>
+<button class="go" id="hesap">Kesim planını çıkar</button>
+<div id="out"></div>
+<button id="paylas" hidden>Planı resim olarak paylaş</button>
+<h2>Kayıtlı işler</h2>
+<input id="ad" placeholder="İş adı">
+<button id="kaydet" style="margin:6px 0">İşi kaydet</button>
+<select id="isler"></select>
+<div class="g" style="margin-top:6px"><button id="ac">Aç</button><button id="sil">Sil</button></div>
+<p class="note" id="durum"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id), num=v=>parseFloat(String(v).replace(',','.'))||0, fmt=n=>String(Math.round(n*10)/10).replace('.',',');
+const types={tezgah:'Tezgah',ara:'Tezgah arası',davlumbaz:'Davlumbaz arkası',diger:'Diğer'};
+function addRow(p={}){
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" placeholder="Ek yeri, soldan (cm): örn. 29" aria-label="Ek yeri">';
+  const [w,h,a,ek]=d.querySelectorAll('input');ek.value=p.ek||'';
+  d.querySelector('select').value=types[p.tip]?p.tip:'diger';
+  w.value=p.boy||'';h.value=p.en||'';a.value=p.adet||1;
+  d.querySelector('button').onclick=()=>d.remove();
+  $('list').append(d);
+}
+function load(data){
+  $('list').innerHTML='';$('out').innerHTML='';
+  (data.parcalar||[]).forEach(addRow);
+  $('kenar').value=(data.kenarlar||[]).map(fmt).join('; ');
+}
+$('add').onclick=()=>addRow();
+
+function pack(items,W,H,k,rot){
+  const plates=[];
+  for(const it of items){
+    let best=null;
+    const look=(pl,pi)=>pl.free.forEach((f,fi)=>{
+      for(const r of rot?[false,true]:[false]){
+        const w=(r?it.h:it.w)+k,h=(r?it.w:it.h)+k;
+        if(w<=f.w+1e-6&&h<=f.h+1e-6){const s=pi*1e7+Math.min(f.w-w,f.h-h);if(!best||s<best.s)best={s,pl,fi,f,w,h};}
+      }
+    });
+    plates.forEach(look);
+    if(!best){const pl={free:[{x:0,y:0,w:W+k,h:H+k}],put:[]};plates.push(pl);look(pl,plates.length-1);}
+    if(!best){plates.pop();continue;}
+    const {pl,fi,f,w,h}=best;
+    pl.put.push({...it,x:f.x,y:f.y,dw:w-k,dh:h-k});
+    const wide=f.h-h>f.w-w;
+    pl.free.splice(fi,1,...[{x:f.x+w,y:f.y,w:f.w-w,h:wide?h:f.h},{x:f.x,y:f.y+h,w:wide?f.w:w,h:f.h-h}].filter(r=>r.w>0&&r.h>0));
+  }
+  return plates;
+}
+
+$('hesap').onclick=()=>{
+  const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked,ek=$('ek').checked;
+  const raw=[],bad=[];
+  const araRow=[...document.querySelectorAll('.row')].find(d=>d.querySelector('select').value==='ara'),araH=araRow?Math.max(0,num(araRow.querySelectorAll('input')[1].value)-alin):0;
+  document.querySelectorAll('.row').forEach(d=>{
+    const tip=d.querySelector('select').value,[a,b,c]=[...d.querySelectorAll('input')].map(i=>num(i.value));
+    const h=tip==='ara'?b-alin:b,boru=!a&&tip==='diger'&&b>0&&b<=15,w=a||(boru?araH:0);
+    if(!(w>0&&h>0))bad.push({n:types[tip]+' (ölçü eksik, plana eklenmedi)',w,h:b});
+    else for(let i=0;i<Math.min(c||1,50);i++){const nm=boru?'Boru kapama':types[tip],cuts=d.querySelectorAll('input')[3].value.split(/[;\s]+/).map(num).filter(v=>v>0&&v<w).sort((x,y)=>x-y),e=[0,...cuts,w],main=i===0&&!raw.some(p=>p.tip===tip);
+      for(let j=0;j<e.length-1;j++){const last=j===e.length-2;raw.push({tip,n:nm+(cuts.length?' parça '+(j+1):''),w:e[j+1]-e[j],h,hole:main&&last&&tip==='tezgah',priz:main&&last&&tip==='ara'});}}
+  });
+  $('kenar').value.split(/[;\s]+|,(?=\s|\d\d)/).map(num).filter(v=>v>0).forEach(v=>raw.push({n:'Ön alın',w:v,h:alin}));
+  if(!raw.length||W<=0||H<=0){$('out').textContent='Önce en az bir parçanın boyunu ve enini girin.';return;}
+  const items=[];
+  for(const p of raw){
+    const fits=(w,h)=>(w<=W&&h<=H)||(rot&&h<=W&&w<=H);
+    if(fits(p.w,p.h)){items.push(p);continue;}
+    const n=Math.ceil(p.w/W);
+    if(p.n==='Ön alın'&&ek&&n>1&&fits(p.w/n,p.h))for(let i=1;i<=n;i++)items.push({n:p.n+' ek '+i+'/'+n,w:p.w/n,h:p.h});
+    else bad.push({...p,n:p.n+(n>1?' (sığmıyor, ek yeri yazın)':' (plakaya sığmıyor)')});
+  }
+  const orders=[p=>p.w*p.h,p=>Math.max(p.w,p.h),p=>p.h,p=>p.w];
+  const plates=orders.map(f=>pack([...items].sort((a,b)=>f(b)-f(a)),W,H,k,rot)).sort((a,b)=>a.length-b.length)[0];
+  const PWt=W+2*t,PHt=H+2*t,used=plates.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h,0),0);
+  const fire=plates.length?100*(1-used/(plates.length*PWt*PHt)):0,fiyat=num($('fiyat').value);
+  let ozet=`${plates.length} plaka, fire %${fmt(fire)}`;
+  if(fiyat)ozet+=`, taş ${Math.round(plates.length*fiyat)} TL (fire payı ${Math.round(plates.length*fiyat*fire/100)} TL)`;
+  const boyTop=tip=>[...document.querySelectorAll('.row')].filter(d=>d.querySelector('select').value===tip).reduce((s,d)=>{const i=d.querySelectorAll('input');return s+(tip==='davlumbaz'?Math.max(num(i[0].value),num(i[1].value)):num(i[0].value))*(num(i[2].value)||1)},0)/100;
+  const iki=v=>v.toFixed(2).replace('.',','),mtT=boyTop('tezgah'),mtA=boyTop('ara'),mtD=boyTop('davlumbaz'),mf=num($('mf').value);
+  const mtul=`Metretül: tezgah ${iki(mtT)} + tezgah arası ${iki(mtA)} + davlumbaz arkası ${iki(mtD)} = ${iki(mtT+mtA+mtD)} mtül`+(mf?`, tutar ${Math.round((mtT+mtA+mtD)*mf)} TL`:'');
+  let no=0,html=`<h2>${ozet}</h2>`,drawn=false;html+=`<p><b>${mtul}</b></p>`;
+  const holes=[['Evye','em','eb','ee'],['Ocak','om','ob','oe']].map(([n,m,b,e])=>({n,m:num($(m).value),b:num($(b).value),e:num($(e).value)})).filter(o=>o.m||o.b||o.e);
+  last={plates,t,PW:PWt,PH:PHt,ozet,mtul};
+  bad.forEach(p=>html+=`<p><b>Planda yok:</b> ${p.n} ${fmt(p.w)} × ${fmt(p.h)}</p>`);
+  plates.forEach((pl,i)=>{
+    let svg='',li='';
+    pl.put.forEach(p=>{no++;p.no=no;p.cuts=[];
+      if(p.priz)for(const [a,b] of [['p1','y1'],['p2','y2']])for(const m of $(a).value.split(/[;\s]+/).map(num)){const x=p.w-m,y=p.h-num($(b).value);if(m>0&&x>0&&x<p.w&&y>0&&y<p.h){const r=p.dw!==p.w;p.cuts.push({n:'',c:1,x:(r?y:x)-3.4,y:(r?x:y)-3.4,w:6.8,h:6.8});}}
+      if(p.hole)for(const o of holes){const x=p.w-o.m-o.b/2,y=(p.h-o.e)/2;if(o.b>0&&o.e>0&&x>=0&&y>=0&&x+o.b<=p.w){const r=p.dw!==p.w;p.cuts.push({n:o.n,x:r?y:x,y:r?x:y,w:r?o.e:o.b,h:r?o.b:o.e});drawn=true;}}
+      svg+=`<rect x="${p.x+t}" y="${p.y+t}" width="${p.dw}" height="${p.dh}" fill="var(--p)" stroke="var(--ink)" stroke-width=".4"/><text x="${p.x+t+p.dw/2}" y="${p.y+t+p.dh/2}" fill="var(--ink)" font-size="${Math.max(3.5,Math.min(9,p.dh*.8))}" text-anchor="middle" dominant-baseline="central">${no}: ${fmt(p.w)}×${fmt(p.h)}</text>`;
+      for(const c of p.cuts)svg+=c.c?`<circle cx="${p.x+t+c.x+3.4}" cy="${p.y+t+c.y+3.4}" r="3.4" fill="none" stroke="var(--ink)"/>`:`<rect x="${p.x+t+c.x}" y="${p.y+t+c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="var(--ink)" stroke-dasharray="3 2"/><text x="${p.x+t+c.x+c.w/2}" y="${p.y+t+c.y+8}" fill="var(--ink)" font-size="6" text-anchor="middle">${c.n}</text>`;
+      li+=`<div>${no}. ${p.n}: ${fmt(p.w)} × ${fmt(p.h)}</div>`;
+    });
+    const PW=W+2*t,PH=H+2*t;
+    html+=`<h2>Plaka ${i+1}</h2><svg viewBox="-1 -1 ${PW+2} ${PH+2}" role="img" aria-label="Plaka ${i+1} yerleşimi"><rect width="${PW}" height="${PH}" fill="var(--card)" stroke="var(--ink)" stroke-width=".8"/>${svg}</svg>${li}`;
+  });
+  if(holes.length&&!drawn)html+='<p><b>Evye/ocak çizilemedi:</b> merkez, boy ve eni kontrol edin; tezgah ekliyse delikler çizilmez.</p>';
+  else if(drawn&&holes.some(o=>!plates.some(l=>l.put.some(p=>p.cuts.some(c=>c.n===o.n)))))html+='<p><b>Uyarı:</b> evye veya ocaktan biri çizilemedi, ölçüsünü kontrol edin.</p>';
+  $('paylas').hidden=false;$('out').innerHTML=html;$('out').scrollIntoView({behavior:'smooth'});
+};
+
+addRow({tip:'tezgah'});
+var last;
+$('paylas').onclick=async()=>{
+  const k=4,{plates,t,PW,PH,ozet,mtul}=last,c=document.createElement('canvas'),step=PH+22;
+  c.width=(PW+10)*k;c.height=(20+plates.length*step)*k;
+  const g=c.getContext('2d');g.scale(k,k);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle='#000';g.font='8px sans-serif';g.fillText(($('ad').value+' '+ozet).trim(),5,11);g.fillText(mtul,5,20);
+  g.lineWidth=.5;g.textAlign='center';
+  plates.forEach((pl,i)=>{const oy=30+i*step;g.fillStyle='#000';g.fillText('Plaka '+(i+1),PW/2,oy-3);g.strokeRect(5,oy,PW,PH);
+    for(const p of pl.put){const x=5+t+p.x,y=oy+t+p.y;g.strokeRect(x,y,p.dw,p.dh);g.font=Math.max(3.5,Math.min(8,p.dh*.8))+'px sans-serif';g.fillText(`${p.no}: ${fmt(p.w)}×${fmt(p.h)}`,x+p.dw/2,y+p.dh/2+2);
+      g.setLineDash([3,2]);for(const q of p.cuts){if(q.c){g.beginPath();g.arc(x+q.x+3.4,y+q.y+3.4,3.4,0,7);g.stroke();continue;}g.strokeRect(x+q.x,y+q.y,q.w,q.h);g.fillText(q.n,x+q.x+q.w/2,y+q.y+8);}g.setLineDash([]);}
+    g.font='8px sans-serif';});
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'kesim-plani.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
+};
+const ids=['alin','kerf','W','H','trim','kenar','em','om','eb','ob','ee','oe','fiyat','ad','p1','y1','p2','y2','mf'];
+const read=()=>{try{return JSON.parse(localStorage.getItem('isler'))||{}}catch(e){return{}}};
+const write=o=>{try{localStorage.setItem('isler',JSON.stringify(o));return true}catch(e){return false}};
+const list=()=>{$('isler').replaceChildren(...Object.keys(read()).map(n=>new Option(n)))};
+$('kaydet').onclick=()=>{
+  const n=$('ad').value.trim();if(!n){$('durum').textContent='Önce iş adı yazın.';return;}
+  const o=read();o[n]={v:ids.map(i=>$(i).value),damar:$('damar').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek}})};
+  $('durum').textContent=write(o)?'Kaydedildi.':'Kaydedilemedi.';list();$('isler').value=n;
+};
+$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('ek').checked=j.ek;$('list').innerHTML='';j.rows.forEach(addRow);$('out').innerHTML='';$('paylas').hidden=true;};
+$('sil').onclick=()=>{const o=read(),n=$('isler').value;if(n&&$('durum').dataset.sil===n){delete o[n];write(o);list();$('durum').textContent='Silindi.';delete $('durum').dataset.sil;}else if(n){$('durum').dataset.sil=n;$('durum').textContent='Silmek için Sil’e tekrar dokunun.';}};
+list();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
