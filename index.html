@@ -23,40 +23,70 @@ label{font-size:14px;color:var(--soft)}
 .row .n{grid-column:1/-1}
 svg{width:100%;height:auto;display:block;margin-bottom:4px}
 .note{color:var(--soft);font-size:14px}
+#olcubar[hidden]{display:none!important}
+.row input.eksik{border:2px solid #c0392b}
+main{padding-bottom:90px}
+section[hidden]{display:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{border:0;border-radius:0;font-size:13px;padding:14px 2px}
+svg[data-pl]{touch-action:none}
+.row input.supheli{border:2px solid #d98300}
 </style></head><body><main>
 <h1>Tezgah kesim planı</h1>
-<h2>Ayarlar (cm)</h2>
+<label class="go">Kroki fotoğrafı çek<input type="file" id="cek" accept="image/*" capture="environment" hidden></label>
+<label class="go">Dosyalardan seç<input type="file" id="sec2" accept="image/*" hidden></label>
+<p class="note" id="fmsg">Ölçüler okununca krokiyle karşılaştırın.</p>
+<details id="ucretsiz"><summary class="note">Anahtarsız (Claude uygulamasıyla) oku</summary>
+<button id="gonder">1. Fotoğrafı ve talimatı Claude’a gönder</button>
+<textarea id="cevap" rows="4" placeholder="2. Claude’un cevabını buraya yapıştırın" style="width:100%;margin:6px 0;font:inherit"></textarea>
+<button id="aktarc">3. Ölçüleri listeye aktar</button></details>
+<details id="gk"><summary class="note">Ücretsiz okuma: Google Gemini anahtarı</summary>
+<p class="note">aistudio.google.com adresine Google hesabınızla girin, “Get API key” ile anahtar alın ve buraya yapıştırın. Ücretsiz katmanın günlük sınırı vardır; sınırınızı AI Studio’da görürsünüz.</p>
+<input id="gkey" type="password" placeholder="Gemini API anahtarı" autocomplete="off"></details>
+<details id="ayk"><summary class="note">Fotoğraf okuma anahtarı</summary><input id="anahtar" type="password" placeholder="Anthropic API anahtarı (sk-ant-…)" autocomplete="off"></details>
+<details id="czk" open><summary style="font-weight:600;padding:8px 0">Ölçü alırken çiz</summary>
+<div class="g" style="grid-template-columns:1fr 1fr 1fr"><button data-t="kalem">✏️ Kalem</button><button data-t="silgi">🧽 Silgi</button><button data-t="yazi">📏 Ölçü</button><button data-t="duz">Düz çizgi</button><button data-t="dalga">〰️ Ön alın</button></div>
+<p class="note">Ölçü: çizgiye dokunup sayıyı yazın. Ön alın: çizgiye dokunun.</p>
+<div id="olcubar" hidden style="position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;background:var(--card)"><input id="olcu" inputmode="decimal" placeholder="Ölçü (mm)"><button id="olcuok" style="width:110px">Tamam</button></div>
+<canvas id="cv" width="900" height="1200" style="width:100%;touch-action:none;border:1px solid var(--line);border-radius:6px;background:#fff"></canvas>
+<div class="g"><button id="geri">Geri al</button><button id="temiz">Temizle</button></div>
+<button id="czpay">Çizimi resim olarak paylaş</button>
+<div class="g" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px"><select id="ptip" aria-label="Parça tipi"></select><button data-t="parca">Listeye aktar</button><button data-t="alin">Ön alına aktar</button></div>
+<p class="note" id="pmsg">Aktarmak için çizimdeki ölçü yazılarına dokunun.</p></details>
+<h2>Ayarlar (mm)</h2>
 <div class="g">
-<label>Ön alın<select id="alin"><option>3.7</option><option>3</option><option>2.5</option></select></label>
-<label>Testere payı<input id="kerf" type="number" step="0.1" value="0.5"></label>
-<label>Plaka boyu<input id="W" type="number" value="320"></label>
-<label>Plaka eni<input id="H" type="number" value="160"></label>
-<label>Kenar tıraşı (her kenar)<input id="trim" type="number" step="0.1" value="1"></label>
+<label>Ön alın<select id="alin"><option>37</option><option>30</option><option>25</option></select></label>
+<label>Testere payı<input id="kerf" type="number" value="5"></label>
+<label>Plaka boyu<input id="W" type="number" value="3200"></label>
+<label>Plaka eni<input id="H" type="number" value="1600"></label>
+<label>Kenar tıraşı (her kenar)<input id="trim" type="number" value="10"></label>
 </div>
 <p><label><input type="checkbox" id="damar"> Damarlı taş (parçalar döndürülmesin)</label><br>
+<label><input type="checkbox" id="takip"> Damar takibi: ön alın + tezgah + tezgah arası bir sette, plakanın altından başlar</label><br>
 <label><input type="checkbox" id="ek" checked> Uzun ön alın şeridi ekli olabilir</label></p>
 <h2>Parçalar</h2>
-<p class="note">Boy × en. “Tezgah arası” yüksekliğinden ön alın kalınlığı düşülür. Boru kapama: “Diğer” satırında boyu boş bırakıp en (8, 9, 10…) ve adet yazın.</p>
+<p class="note">Boy × en. “Tezgah arası” yüksekliğinden ön alın kalınlığı düşülür. Boru kapama: “Diğer” satırında boyu boş bırakıp en (80, 90, 100…) ve adet yazın.</p>
 <div id="list"></div>
 <button id="add">Parça ekle</button>
-<label style="display:block;margin-top:10px">Ön alın yapılacak kenar boyları (noktalı virgülle ayırın)<input id="kenar" inputmode="text" placeholder="316; 60"></label>
-<h2>Evye ve ocak yeri (cm)</h2>
-<p class="note">İlk tezgah parçasına çizilir; derinlikte ortalanır.</p>
-<div class="g">
-<label>Evye merkezi, sağ uçtan<input id="em" inputmode="decimal"></label><label>Ocak merkezi, sağ uçtan<input id="om" inputmode="decimal"></label>
-<label>Evye kesim boyu<input id="eb" inputmode="decimal"></label><label>Ocak kesim boyu<input id="ob" inputmode="decimal"></label>
-<label>Evye kesim eni<input id="ee" inputmode="decimal"></label><label>Ocak kesim eni<input id="oe" inputmode="decimal"></label>
-</div>
+<label style="display:block;margin-top:10px">Ön alın yapılacak kenar boyları (noktalı virgülle ayırın)<input id="kenar" inputmode="text" placeholder="3160; 600"></label>
 <label style="display:block;margin-top:8px">Bir plakanın fiyatı (TL)<input id="fiyat" inputmode="numeric"></label>
-<h2>Priz delikleri (cm)</h2>
-<p class="note">İlk tezgah arasının sağ ucundan ve alt kenarından.</p>
-<div class="g"><label>1. grup, sağdan<input id="p1" placeholder="229; 222"></label><label>Yükseklik<input id="y1" inputmode="decimal"></label>
-<label>2. grup, sağdan<input id="p2" placeholder="52; 45"></label><label>Yükseklik<input id="y2" inputmode="decimal"></label></div>
 <label style="display:block;margin-top:8px">Metretül fiyatı (TL)<input id="mf" inputmode="decimal"></label>
 <button class="go" id="hesap">Kesim planını çıkar</button>
 <div id="out"></div>
 <button id="paylas" hidden>Planı resim olarak paylaş</button>
+<h2>Teklif fişi bilgileri</h2>
+<input id="firma" placeholder="Firma adı" style="margin-bottom:6px">
+<label>Firma logosu<input type="file" id="lf" accept="image/*"></label>
+<img id="limg" alt="Logo" hidden style="max-height:70px;margin:6px 0">
+<div class="g" style="margin:6px 0"><input id="must" placeholder="Müşteri adı"><input id="tel" type="tel" placeholder="Telefon"></div>
+<button id="fis" hidden>Teklif fişini paylaş</button>
+<h2>Kalan parça stoğu</h2>
+<input id="tas" placeholder="Taş adı">
+<button id="stokekle" style="margin:6px 0" disabled>Bu plandan kalanları stoğa ekle</button>
+<div id="stok"></div>
 <h2>Kayıtlı işler</h2>
+<label>Kroki fotoğrafı (işle birlikte saklanır)<input type="file" id="kf" accept="image/*"></label>
+<img id="kimg" alt="Kroki" hidden style="max-width:100%;margin:6px 0">
 <input id="ad" placeholder="İş adı">
 <button id="kaydet" style="margin:6px 0">İşi kaydet</button>
 <select id="isler"></select>
@@ -68,7 +98,7 @@ const $=id=>document.getElementById(id), num=v=>parseFloat(String(v).replace(','
 const types={tezgah:'Tezgah',ara:'Tezgah arası',davlumbaz:'Davlumbaz arkası',diger:'Diğer'};
 function addRow(p={}){
   const d=document.createElement('div');d.className='row';
-  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" placeholder="Ek yeri, soldan (cm): örn. 29" aria-label="Ek yeri">';
+  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" placeholder="Ek yeri, soldan (mm): örn. 290" aria-label="Ek yeri">';
   const [w,h,a,ek]=d.querySelectorAll('input');ek.value=p.ek||'';
   d.querySelector('select').value=types[p.tip]?p.tip:'diger';
   w.value=p.boy||'';h.value=p.en||'';a.value=p.adet||1;
@@ -82,8 +112,24 @@ function load(data){
 }
 $('add').onclick=()=>addRow();
 
-function pack(items,W,H,k,rot){
-  const plates=[];
+function bantlar(items,W,H,k){
+  const al=items.filter(p=>p.tip==='alin').sort((a,b)=>b.w-a.w),ta=items.filter(p=>p.tip==='tezgah').sort((a,b)=>b.w-a.w),ar=items.filter(p=>p.tip==='ara').sort((a,b)=>b.w-a.w);
+  const yakin=(h,w)=>{let i=-1,d=1e9;h.forEach((p,j)=>{const u=Math.abs(p.w-w);if(u<d){d=u;i=j}});return i<0?null:h.splice(i,1)[0]};
+  const bant=ta.map(t=>[yakin(al,t.w),t,yakin(ar,t.w)].filter(Boolean)),plates=[],uyari=[];let rest=[...al,...ar,...items.filter(p=>!['alin','tezgah','ara'].includes(p.tip))],cum=0,cur=null;
+  for(const b of bant){
+    const bh=b.reduce((s,p)=>s+p.h+k,0),bw=Math.max(...b.map(p=>p.w))+k;
+    if(bh>H+k+1e-6){uyari.push(`<p><b>Damar takibi seti plakaya sığmıyor:</b> ${b.map(p=>p.n+' '+fmt(p.w)+'×'+fmt(p.h)).join(' + ')}. Parçalar ayrı yerleştirildi, kararı siz verin.</p>`);rest.push(...b);continue;}
+    if(!cur||cum+bh>H+k+1e-6){cur={free:[],put:[]};plates.push(cur);cum=0;}
+    let y=H+k-cum;
+    for(const p of b){y-=p.h+k;cur.put.push({...p,x:0,y,dw:p.w,dh:p.h});}
+    cur.free.push({x:bw,y:H+k-cum-bh,w:W+k-bw,h:bh});cum+=bh;cur.cum=cum;
+  }
+  plates.forEach(pl=>pl.free.push({x:0,y:0,w:W+k,h:H+k-pl.cum}));
+  plates.forEach(pl=>pl.free=pl.free.filter(r=>r.w>0&&r.h>0));
+  return{plates,rest,uyari:uyari.join('')};
+}
+function pack(items,W,H,k,rot,pl0){
+  const plates=pl0||[];
   for(const it of items){
     let best=null;
     const look=(pl,pi)=>pl.free.forEach((f,fi)=>{
@@ -104,54 +150,40 @@ function pack(items,W,H,k,rot){
 }
 
 $('hesap').onclick=()=>{
-  const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked,ek=$('ek').checked;
+  const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked&&!$('takip').checked,ek=$('ek').checked;
   const raw=[],bad=[];
-  const araRow=[...document.querySelectorAll('.row')].find(d=>d.querySelector('select').value==='ara'),araH=araRow?Math.max(0,num(araRow.querySelectorAll('input')[1].value)-alin):0;
+  const araRow=[...document.querySelectorAll('.row')].find(d=>d.querySelector('select').value==='ara'&&num(d.querySelectorAll('input')[1].value)>0),araH=araRow?Math.max(0,num(araRow.querySelectorAll('input')[1].value)-alin):0;
   document.querySelectorAll('.row').forEach(d=>{
     const tip=d.querySelector('select').value,[a,b,c]=[...d.querySelectorAll('input')].map(i=>num(i.value));
-    const h=tip==='ara'?b-alin:b,boru=!a&&tip==='diger'&&b>0&&b<=15,w=a||(boru?araH:0);
+    const h=tip==='ara'?(b?b-alin:araH):b,boru=!a&&tip==='diger'&&b>0&&b<=150,w=a||(boru?araH:0);
     if(!(w>0&&h>0))bad.push({n:types[tip]+' (ölçü eksik, plana eklenmedi)',w,h:b});
     else for(let i=0;i<Math.min(c||1,50);i++){const nm=boru?'Boru kapama':types[tip],cuts=d.querySelectorAll('input')[3].value.split(/[;\s]+/).map(num).filter(v=>v>0&&v<w).sort((x,y)=>x-y),e=[0,...cuts,w],main=i===0&&!raw.some(p=>p.tip===tip);
       for(let j=0;j<e.length-1;j++){const last=j===e.length-2;raw.push({tip,n:nm+(cuts.length?' parça '+(j+1):''),w:e[j+1]-e[j],h,hole:main&&last&&tip==='tezgah',priz:main&&last&&tip==='ara'});}}
   });
-  $('kenar').value.split(/[;\s]+|,(?=\s|\d\d)/).map(num).filter(v=>v>0).forEach(v=>raw.push({n:'Ön alın',w:v,h:alin}));
+  $('kenar').value.split(/[;\s]+|,(?=\s|\d\d)/).map(num).filter(v=>v>0).forEach(v=>raw.push({n:'Ön alın',tip:'alin',w:v,h:alin}));
   if(!raw.length||W<=0||H<=0){$('out').textContent='Önce en az bir parçanın boyunu ve enini girin.';return;}
   const items=[];
   for(const p of raw){
     const fits=(w,h)=>(w<=W&&h<=H)||(rot&&h<=W&&w<=H);
     if(fits(p.w,p.h)){items.push(p);continue;}
     const n=Math.ceil(p.w/W);
-    if(p.n==='Ön alın'&&ek&&n>1&&fits(p.w/n,p.h))for(let i=1;i<=n;i++)items.push({n:p.n+' ek '+i+'/'+n,w:p.w/n,h:p.h});
+    if(p.n==='Ön alın'&&ek&&n>1&&fits(p.w/n,p.h))for(let i=1;i<=n;i++)items.push({n:p.n+' ek '+i+'/'+n,tip:'alin',w:p.w/n,h:p.h});
     else bad.push({...p,n:p.n+(n>1?' (sığmıyor, ek yeri yazın)':' (plakaya sığmıyor)')});
   }
   const orders=[p=>p.w*p.h,p=>Math.max(p.w,p.h),p=>p.h,p=>p.w];
-  const plates=orders.map(f=>pack([...items].sort((a,b)=>f(b)-f(a)),W,H,k,rot)).sort((a,b)=>a.length-b.length)[0];
+  let on,kalan=items,uy='';if($('takip').checked){const r=bantlar(items,W,H,k);on=r.plates;kalan=r.rest;uy=r.uyari;}
+  const plates=orders.map(f=>pack([...kalan].sort((a,b)=>f(b)-f(a)),W,H,k,rot,on&&structuredClone(on))).sort((a,b)=>a.length-b.length)[0];
   const PWt=W+2*t,PHt=H+2*t,used=plates.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h,0),0);
   const fire=plates.length?100*(1-used/(plates.length*PWt*PHt)):0,fiyat=num($('fiyat').value);
   let ozet=`${plates.length} plaka, fire %${fmt(fire)}`;
   if(fiyat)ozet+=`, taş ${Math.round(plates.length*fiyat)} TL (fire payı ${Math.round(plates.length*fiyat*fire/100)} TL)`;
-  const boyTop=tip=>[...document.querySelectorAll('.row')].filter(d=>d.querySelector('select').value===tip).reduce((s,d)=>{const i=d.querySelectorAll('input');return s+(tip==='davlumbaz'?Math.max(num(i[0].value),num(i[1].value)):num(i[0].value))*(num(i[2].value)||1)},0)/100;
+  const boyTop=tip=>[...document.querySelectorAll('.row')].filter(d=>d.querySelector('select').value===tip).reduce((s,d)=>{const i=d.querySelectorAll('input');return s+(tip==='davlumbaz'?Math.max(num(i[0].value),num(i[1].value)):num(i[0].value))*(num(i[2].value)||1)},0)/1000;
   const iki=v=>v.toFixed(2).replace('.',','),mtT=boyTop('tezgah'),mtA=boyTop('ara'),mtD=boyTop('davlumbaz'),mf=num($('mf').value);
   const mtul=`Metretül: tezgah ${iki(mtT)} + tezgah arası ${iki(mtA)} + davlumbaz arkası ${iki(mtD)} = ${iki(mtT+mtA+mtD)} mtül`+(mf?`, tutar ${Math.round((mtT+mtA+mtD)*mf)} TL`:'');
-  let no=0,html=`<h2>${ozet}</h2>`,drawn=false;html+=`<p><b>${mtul}</b></p>`;
-  const holes=[['Evye','em','eb','ee'],['Ocak','om','ob','oe']].map(([n,m,b,e])=>({n,m:num($(m).value),b:num($(b).value),e:num($(e).value)})).filter(o=>o.m||o.b||o.e);
-  last={plates,t,PW:PWt,PH:PHt,ozet,mtul};
-  bad.forEach(p=>html+=`<p><b>Planda yok:</b> ${p.n} ${fmt(p.w)} × ${fmt(p.h)}</p>`);
-  plates.forEach((pl,i)=>{
-    let svg='',li='';
-    pl.put.forEach(p=>{no++;p.no=no;p.cuts=[];
-      if(p.priz)for(const [a,b] of [['p1','y1'],['p2','y2']])for(const m of $(a).value.split(/[;\s]+/).map(num)){const x=p.w-m,y=p.h-num($(b).value);if(m>0&&x>0&&x<p.w&&y>0&&y<p.h){const r=p.dw!==p.w;p.cuts.push({n:'',c:1,x:(r?y:x)-3.4,y:(r?x:y)-3.4,w:6.8,h:6.8});}}
-      if(p.hole)for(const o of holes){const x=p.w-o.m-o.b/2,y=(p.h-o.e)/2;if(o.b>0&&o.e>0&&x>=0&&y>=0&&x+o.b<=p.w){const r=p.dw!==p.w;p.cuts.push({n:o.n,x:r?y:x,y:r?x:y,w:r?o.e:o.b,h:r?o.b:o.e});drawn=true;}}
-      svg+=`<rect x="${p.x+t}" y="${p.y+t}" width="${p.dw}" height="${p.dh}" fill="var(--p)" stroke="var(--ink)" stroke-width=".4"/><text x="${p.x+t+p.dw/2}" y="${p.y+t+p.dh/2}" fill="var(--ink)" font-size="${Math.max(3.5,Math.min(9,p.dh*.8))}" text-anchor="middle" dominant-baseline="central">${no}: ${fmt(p.w)}×${fmt(p.h)}</text>`;
-      for(const c of p.cuts)svg+=c.c?`<circle cx="${p.x+t+c.x+3.4}" cy="${p.y+t+c.y+3.4}" r="3.4" fill="none" stroke="var(--ink)"/>`:`<rect x="${p.x+t+c.x}" y="${p.y+t+c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="var(--ink)" stroke-dasharray="3 2"/><text x="${p.x+t+c.x+c.w/2}" y="${p.y+t+c.y+8}" fill="var(--ink)" font-size="6" text-anchor="middle">${c.n}</text>`;
-      li+=`<div>${no}. ${p.n}: ${fmt(p.w)} × ${fmt(p.h)}</div>`;
-    });
-    const PW=W+2*t,PH=H+2*t;
-    html+=`<h2>Plaka ${i+1}</h2><svg viewBox="-1 -1 ${PW+2} ${PH+2}" role="img" aria-label="Plaka ${i+1} yerleşimi"><rect width="${PW}" height="${PH}" fill="var(--card)" stroke="var(--ink)" stroke-width=".8"/>${svg}</svg>${li}`;
-  });
-  if(holes.length&&!drawn)html+='<p><b>Evye/ocak çizilemedi:</b> merkez, boy ve eni kontrol edin; tezgah ekliyse delikler çizilmez.</p>';
-  else if(drawn&&holes.some(o=>!plates.some(l=>l.put.some(p=>p.cuts.some(c=>c.n===o.n)))))html+='<p><b>Uyarı:</b> evye veya ocaktan biri çizilemedi, ölçüsünü kontrol edin.</p>';
-  $('paylas').hidden=false;$('out').innerHTML=html;$('out').scrollIntoView({behavior:'smooth'});
+  const uyari=uy+bad.map(p=>`<p><b>Planda yok:</b> ${p.n} ${fmt(p.w)} × ${fmt(p.h)}</p>`).join('');let sira=0;
+  const tc=t/10,cm=plates.map(pl=>({put:pl.put.map(p=>({...p,no:++sira,cuts:[],x:p.x/10,y:p.y/10,dw:p.dw/10,dh:p.dh/10}))}));
+  last={plates:cm,t:tc,PW:PWt/10,PH:PHt/10,ozet,mtul,fis:{mtT,mtA,mtD,mf},kalan:plates.flatMap(p=>p.free.map(r=>[Math.floor(r.w-k),Math.floor(r.h-k)])).filter(([a,b])=>Math.max(a,b)>=300&&Math.min(a,b)>=100)};
+  Object.assign(last,{mtul,uyari,fiyat,k:k/10,dondur:rot,elle:false});ciz2();$('paylas').hidden=false;$('fis').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
 };
 
 addRow({tip:'tezgah'});
@@ -162,7 +194,7 @@ $('paylas').onclick=async()=>{
   const g=c.getContext('2d');g.scale(k,k);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
   g.fillStyle='#000';g.font='8px sans-serif';g.fillText(($('ad').value+' '+ozet).trim(),5,11);g.fillText(mtul,5,20);
   g.lineWidth=.5;g.textAlign='center';
-  plates.forEach((pl,i)=>{const oy=30+i*step;g.fillStyle='#000';g.fillText('Plaka '+(i+1),PW/2,oy-3);g.strokeRect(5,oy,PW,PH);
+  plates.filter(p=>p.put.length).forEach((pl,i)=>{const oy=30+i*step;g.fillStyle='#000';g.fillText('Plaka '+(i+1),PW/2,oy-3);g.strokeRect(5,oy,PW,PH);
     for(const p of pl.put){const x=5+t+p.x,y=oy+t+p.y;g.strokeRect(x,y,p.dw,p.dh);g.font=Math.max(3.5,Math.min(8,p.dh*.8))+'px sans-serif';g.fillText(`${p.no}: ${fmt(p.w)}×${fmt(p.h)}`,x+p.dw/2,y+p.dh/2+2);
       g.setLineDash([3,2]);for(const q of p.cuts){if(q.c){g.beginPath();g.arc(x+q.x+3.4,y+q.y+3.4,3.4,0,7);g.stroke();continue;}g.strokeRect(x+q.x,y+q.y,q.w,q.h);g.fillText(q.n,x+q.x+q.w/2,y+q.y+8);}g.setLineDash([]);}
     g.font='8px sans-serif';});
@@ -170,17 +202,275 @@ $('paylas').onclick=async()=>{
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
 };
-const ids=['alin','kerf','W','H','trim','kenar','em','om','eb','ob','ee','oe','fiyat','ad','p1','y1','p2','y2','mf'];
+const ids=['alin','kerf','W','H','trim','kenar','fiyat','ad','mf','tas','must','tel'];
 const read=()=>{try{return JSON.parse(localStorage.getItem('isler'))||{}}catch(e){return{}}};
 const write=o=>{try{localStorage.setItem('isler',JSON.stringify(o));return true}catch(e){return false}};
 const list=()=>{$('isler').replaceChildren(...Object.keys(read()).map(n=>new Option(n)))};
 $('kaydet').onclick=()=>{
   const n=$('ad').value.trim();if(!n){$('durum').textContent='Önce iş adı yazın.';return;}
-  const o=read();o[n]={v:ids.map(i=>$(i).value),damar:$('damar').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek}})};
+  const o=read();o[n]={foto,cz,v:ids.map(i=>$(i).value),damar:$('damar').checked,takip:$('takip').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek}})};
   $('durum').textContent=write(o)?'Kaydedildi.':'Kaydedilemedi.';list();$('isler').value=n;
 };
-$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('ek').checked=j.ek;$('list').innerHTML='';j.rows.forEach(addRow);$('out').innerHTML='';$('paylas').hidden=true;};
+$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('takip').checked=!!j.takip;$('ek').checked=j.ek;cz=j.cz||[];goster(j.foto||'');sakla();ciz();$('list').innerHTML='';j.rows.forEach(addRow);$('out').innerHTML='';$('paylas').hidden=true;};
 $('sil').onclick=()=>{const o=read(),n=$('isler').value;if(n&&$('durum').dataset.sil===n){delete o[n];write(o);list();$('durum').textContent='Silindi.';delete $('durum').dataset.sil;}else if(n){$('durum').dataset.sil=n;$('durum').textContent='Silmek için Sil’e tekrar dokunun.';}};
 list();
+const cv=$('cv'),cx=cv.getContext('2d');let cz=[],tool='kalem',bas=null,iz=null,hist=[],hedef=null;
+try{cz=JSON.parse(localStorage.getItem('cizim'))||[]}catch(e){}
+const sakla=()=>{try{localStorage.setItem('cizim',JSON.stringify(cz))}catch(e){}};
+const yedek=()=>{hist.push(JSON.stringify(cz));if(hist.length>60)hist.shift()};
+function ciz(on){
+  cx.fillStyle='#fff';cx.fillRect(0,0,900,1200);cx.strokeStyle='#dde3e3';cx.lineWidth=1;cx.beginPath();
+  for(let x=45;x<900;x+=45){cx.moveTo(x,0);cx.lineTo(x,1200)}for(let y=45;y<1200;y+=45){cx.moveTo(0,y);cx.lineTo(900,y)}cx.stroke();
+  cx.strokeStyle=cx.fillStyle='#14242a';cx.lineWidth=4;cx.lineCap='round';cx.font='600 36px sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+  for(const s of on?[...cz,on]:cz){
+    if(s.t==='yazi'){cx.fillText(s.s,s.x,s.y);continue;}
+    const dx=s.x2-s.x,dy=s.y2-s.y,L=Math.hypot(dx,dy)||1;cx.beginPath();cx.moveTo(s.x,s.y);
+    if(s.t==='dalga')for(let d=4;d<L;d+=4){const a=7*Math.sin(d/8);cx.lineTo(s.x+dx*d/L-dy*a/L,s.y+dy*d/L+dx*a/L)}
+    cx.lineTo(s.x2,s.y2);cx.stroke();
+  }
+  if(iz){cx.strokeStyle='#0d6a63';cx.beginPath();iz.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.stroke();}
+}
+const yer=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*1200/r.height}};
+const uz=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+const ustu=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return{x:a.x+dx*t,y:a.y+dy*t}};
+const uclar=s=>[{x:s.x,y:s.y},{x:s.x2,y:s.y2}];
+const yapis=p=>{let en=null,d=45;const bak=(q,pay)=>{const u=uz(p,q)+pay;if(u<d){d=u;en=q}};for(const s of cz)if(s.t!=='yazi'){const [a,b]=uclar(s);bak(a,0);bak(b,0);bak(ustu(p,a,b),15)}return en?{...en}:p};
+const sade=(p,tol)=>{if(p.length<3)return p;const a=p[0],b=p[p.length-1];let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=uz(p[i],ustu(p[i],a,b));if(d>m){m=d;k=i}}return m>tol?[...sade(p.slice(0,k+1),tol),...sade(p.slice(k),tol).slice(1)]:[a,b]};
+function duzelt(pts,t){
+  let v=sade(pts,32).map(p=>({...p}));
+  v=v.filter((p,i)=>!i||uz(p,v[i-1])>30);if(v.length<2)return[];
+  const kapali=v.length>3&&uz(v[0],v[v.length-1])<80;
+  if(kapali)v[v.length-1]=v[0];else{v[0]=yapis(v[0]);v[v.length-1]=yapis(v[v.length-1]);}
+  for(let i=0;i<v.length-1;i++){const a=v[i],b=v[i+1],dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);
+    if(dx<dy*.36)a.x=b.x=Math.round((a.x+b.x)/2);else if(dy<dx*.36)a.y=b.y=Math.round((a.y+b.y)/2);}
+  return v.slice(1).map((b,i)=>({t,x:v[i].x,y:v[i].y,x2:b.x,y2:b.y}));
+}
+const bul=(p,yazi,max)=>{let en=-1,d=max;cz.forEach((s,i)=>{if((s.t==='yazi')!==yazi)return;const u=yazi?uz(p,s):uz(p,ustu(p,...uclar(s)));if(u<d){d=u;en=i}});return en};
+function sil(p){let i=bul(p,true,40);if(i<0)i=bul(p,false,30);if(i>=0){cz.splice(i,1);sakla();ciz();}}
+function olcuAc(p){
+  const i=bul(p,true,55),j=bul(p,false,60);
+  if(i>=0)hedef={i,x:cz[i].x,y:cz[i].y};
+  else if(j>=0){const s=cz[j],yatay=Math.abs(s.x2-s.x)>=Math.abs(s.y2-s.y),mx=(s.x+s.x2)/2,my=(s.y+s.y2)/2;hedef={i:-1,x:yatay?mx:mx+(mx<820?60:-60),y:yatay?my+(my>40?-30:30):my};}
+  else hedef={i:-1,x:p.x,y:p.y};
+  $('olcubar').hidden=false;$('olcu').value=i>=0?cz[i].s:'';$('olcu').focus();
+}
+function olcuTamam(){
+  if(!hedef)return;const v=$('olcu').value.trim();yedek();
+  if(hedef.i>=0){if(v)cz[hedef.i].s=v;else cz.splice(hedef.i,1);}else if(v)cz.push({t:'yazi',s:v,x:hedef.x,y:hedef.y});
+  hedef=null;$('olcubar').hidden=true;$('olcu').blur();sakla();ciz();
+}
+$('olcuok').onclick=olcuTamam;$('olcu').onkeydown=e=>{if(e.key==='Enter')olcuTamam()};
+cv.onpointerdown=e=>{
+  e.preventDefault();const p=yer(e);
+  if(tool==='parca'||tool==='alin'){aktar(p);return;}
+  if(tool==='yazi'){setTimeout(()=>olcuAc(p),50);return;}
+  cv.setPointerCapture(e.pointerId);bas=p;
+  if(tool==='kalem')iz=[p];else if(tool==='silgi'){yedek();sil(p);}
+};
+const duzCizgi=e=>{const [s]=duzelt([bas,yer(e)],tool);return s};
+cv.onpointermove=e=>{if(!bas)return;if(tool==='kalem'){iz.push(yer(e));ciz();}else if(tool==='silgi')sil(yer(e));else if(uz(bas,yer(e))>30)ciz(duzCizgi(e));};
+cv.onpointerup=e=>{
+  if(!bas)return;
+  if(tool==='kalem'){const s=duzelt(iz,'duz');if(s.length){yedek();cz.push(...s);}}
+  else if(tool==='duz'||tool==='dalga'){
+    if(uz(bas,yer(e))>30){const s=duzCizgi(e);if(s){yedek();cz.push(s);}}
+    else if(tool==='dalga'){const i=bul(bas,false,40);if(i>=0){yedek();cz[i].t=cz[i].t==='dalga'?'duz':'dalga';}}
+  }
+  bas=iz=null;sakla();ciz();
+};
+cv.onpointercancel=()=>{bas=iz=null;ciz()};
+const sec=t=>{tool=t;document.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===t;b.style.background=on?'var(--acc)':'';b.style.color=on?'var(--on)':''})};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>sec(b.dataset.t));
+$('geri').onclick=()=>{if(hist.length){cz=JSON.parse(hist.pop());sakla();ciz()}};
+$('temiz').onclick=()=>{const b=$('temiz');if(b.dataset.ok){yedek();cz=[];sakla();ciz();delete b.dataset.ok;b.textContent='Temizle';}else{b.dataset.ok=1;b.textContent='Emin misiniz? Tekrar dokunun';setTimeout(()=>{delete b.dataset.ok;b.textContent='Temizle'},3000)}};
+sec('kalem');ciz();
+$('czpay').onclick=async()=>{
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),file=new File([blob],'olcu-cizimi.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
+};
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+$('ptip').replaceChildren(...Object.entries(types).map(([k,v])=>new Option(v,k)));
+let ilk=null,foto='';
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{ilk=null;$('pmsg').textContent=b.dataset.t==='parca'?'Önce boy, sonra en ölçüsüne dokunun.':b.dataset.t==='alin'?'Ön alın yapılacak kenarın ölçüsüne dokunun.':''}));
+function aktar(p){
+  const l=cz.filter(s=>s.t==='yazi').map(s=>({v:s.s,d:Math.hypot(s.x-p.x,s.y-p.y)})).sort((a,b)=>a.d-b.d)[0];
+  if(!l||l.d>70||!num(l.v)){$('pmsg').textContent='Bir ölçü yazısına dokunun.';return;}
+  if(tool==='alin'){$('kenar').value=[$('kenar').value,l.v].filter(Boolean).join('; ');$('pmsg').textContent='Ön alına eklendi: '+l.v;return;}
+  if(!ilk){ilk=l.v;$('pmsg').textContent='Boy '+ilk+'. Şimdi en ölçüsüne dokunun.';return;}
+  document.querySelectorAll('.row').forEach(d=>{const i=d.querySelectorAll('input');if(!i[0].value&&!i[1].value)d.remove()});
+  addRow({tip:$('ptip').value,boy:ilk,en:l.v});$('pmsg').textContent=`Listeye eklendi: ${ilk} × ${l.v}`;ilk=null;
+}
+function goster(u){foto=u;const o=$('kprev');if(o){o.hidden=!u;if(u)o.src=u;}$('kimg').hidden=!u;if(u)$('kimg').src=u;$('kf').value='';}
+$('kf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f),o=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);goster(c.toDataURL('image/jpeg',.7));};
+$('fis').onclick=async()=>{
+  const {mtT,mtA,mtD,mf}=last.fis,top=mtT+mtA+mtD,f=v=>v.toFixed(2).replace('.',',');
+  const L=['TEKLİF FİŞİ','Müşteri: '+$('must').value,'Telefon: '+$('tel').value,'Tarih: '+new Date().toLocaleDateString('tr-TR'),'İş: '+$('ad').value,'Taş: '+$('tas').value,'','Tezgah: '+f(mtT)+' mtül','Tezgah arası: '+f(mtA)+' mtül','Davlumbaz arkası: '+f(mtD)+' mtül','Toplam: '+f(top)+' mtül'];
+  if(mf)L.push('Metretül fiyatı: '+mf.toLocaleString('tr-TR')+' TL','TUTAR: '+Math.round(top*mf).toLocaleString('tr-TR')+' TL');
+  const c=document.createElement('canvas');const lg=$('limg'),ust=logo?200:110;if(logo)await lg.decode().catch(()=>{});c.width=800;c.height=ust+80+L.length*52;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#14242a';g.font='32px sans-serif';let sol=40;if(logo&&lg.naturalWidth){const o=Math.min(220/lg.naturalWidth,150/lg.naturalHeight);g.drawImage(lg,40,30,lg.naturalWidth*o,lg.naturalHeight*o);sol=280;}
+  g.font='600 40px sans-serif';g.fillText($('firma').value,sol,100,760-sol);g.fillRect(40,ust-4,720,3);g.font='32px sans-serif';
+  L.forEach((x,i)=>g.fillText(x,40,ust+60+i*52,720));
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'teklif.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
+};
+const stokOku=()=>{try{return JSON.parse(localStorage.getItem('stok'))||[]}catch(e){return[]}};
+function stokYaz(a){try{localStorage.setItem('stok',JSON.stringify(a))}catch(e){}stokGoster();}
+function stokGoster(){$('stok').replaceChildren(...stokOku().map((x,i)=>{const b=document.createElement('button');b.textContent=`${x.tas}: ${x.a} × ${x.b} mm — kullanıldıysa sil`;b.style.marginBottom='4px';b.onclick=()=>{if(b.dataset.ok){const a=stokOku();a.splice(i,1);stokYaz(a)}else{b.dataset.ok=1;b.textContent='Silmek için tekrar dokunun'}};return b}));}
+$('stokekle').onclick=()=>{stokYaz([...stokOku(),...last.kalan.map(([a,b])=>({tas:$('tas').value||'Taş',a,b}))]);$('stokekle').disabled=true;};
+stokGoster();
+try{$('anahtar').value=localStorage.getItem('anahtar')||'';$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
+$('gkey').onchange=()=>{try{localStorage.setItem('gkey',$('gkey').value.trim())}catch(e){}};
+$('anahtar').onchange=()=>{try{localStorage.setItem('anahtar',$('anahtar').value.trim())}catch(e){}};
+const ISTEK='Bu, elle çizilmiş bir mutfak tezgahı ölçü krokisi (krokideki sayılar çoğunlukla cm, ondalık virgüllü olabilir; fotoğraf yan olabilir). BÜTÜN ölçüleri mm olarak döndür: cm yazılanı 10 ile çarp (61,3 -> 613), zaten mm ise aynen bırak. Kesilecek parçaları çıkar. tip: "tezgah" (yatay tezgah), "ara" (tezgah arası / duvar paneli), "davlumbaz" (davlumbaz arkasında yükselen parça; boy = eni, en = yüksekliği), "diger". boy uzun yön, en diğer ölçü; krokide yazan ölçüyü ver, hiçbir şey düşme. Evye ve ocak delikleri parça değildir. kenarlar: dalgalı çizgiyle işaretli her kenarın boyu (ön alın yapılacak). Ön alın şeritlerini parcalar içine yazma. Krokide küçük U veya L çiziminde yan yana yazan sayılar (örn. 8 8 8, 9 9 9, 10 10 10) boru kapama şerit genişlikleridir: her biri için tip \"diger\", boy 0, en o sayının mm karşılığı; aynı genişlikleri adet ile birleştir. Okuyamadığın ölçüye 0 yaz, tahmin etme. Tek istisna: panellerin (tip ara) bazısında yükseklik yazmıyorsa, yüksekliği yazan diğer panelin ölçüsünü kullan. Ek yeri çizgisiyle ayrılmış ve ayrıca yazılmış uç bölüm (örn. 29 ve 315) tek parçadır: boy ikisinin toplamı, ek soldaki bölümün boyu. Sadece JSON: {"parcalar":[{"tip":"tezgah","boy":0,"en":0,"adet":1,"ek":""}],"kenarlar":[0]}';
+let okuyor=false;
+async function oku(e){
+  const f=e.target.files[0];e.target.value='';if(!f||okuyor)return;
+  const bil=t=>$('fmsg').textContent=t,key=$('anahtar').value.trim();okuyor=true;
+  try{
+    const im=await createImageBitmap(f),o=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const k=document.createElement('canvas'),ko=Math.min(1,1000/Math.max(c.width,c.height));k.width=c.width*ko;k.height=c.height*ko;k.getContext('2d').drawImage(c,0,0,k.width,k.height);goster(k.toDataURL('image/jpeg',.7));
+    const gk=$('gkey').value.trim();
+    if(!key&&!gk){$('gk').open=true;bil('Fotoğraf eklendi. Okutmak için bir anahtar girip fotoğrafı yeniden seçin (Gemini ücretsizdir).');return;}
+    if(gk){
+      bil('Kroki okunuyor (Gemini)…');
+      const d=await gemOku(c.toDataURL('image/jpeg',.9).split(',')[1],gk,bil);
+      if(d){load(d);$('paylas').hidden=true;$('fis').hidden=true;okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');}
+      return;
+    }
+    bil('Kroki okunuyor…');
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}},{type:'text',text:ISTEK2()}]}]})});
+    const j=await r.json();
+    if(!r.ok){bil(r.status===401?'API anahtarı geçersiz.':'Okunamadı: '+(j.error?.message||r.status));return;}
+    const t=j.content.filter(x=>x.type==='text').map(x=>x.text).join('');
+    const d=JSON.parse(t.match(/\{[\s\S]*\}/)[0]);load(d);$('paylas').hidden=true;$('fis').hidden=true;
+    okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');
+  }catch(err){bil('Kroki okunamadı. İnterneti kontrol edip tekrar deneyin.');}
+  finally{okuyor=false;}
+}
+$('cek').onchange=oku;$('sec2').onchange=oku;
+let logo='';
+function logoGoster(u){logo=u;$('limg').hidden=!u;if(u)$('limg').src=u;}
+try{$('firma').value=localStorage.getItem('firma')||'';logoGoster(localStorage.getItem('logo')||'')}catch(e){}
+$('firma').oninput=()=>{try{localStorage.setItem('firma',$('firma').value)}catch(e){}};
+$('lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f),o=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);logoGoster(c.toDataURL('image/png'));try{localStorage.setItem('logo',logo)}catch(err){}};
+const mesaj=t=>{$('pbil').textContent=t};
+function ciz2(){
+  const {plates,t,PW,PH,mtul,uyari,fiyat}=last,dolu=plates.filter(p=>p.put.length),used=dolu.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h/100,0),0),fire=dolu.length?100*(1-used/(dolu.length*PW*PH)):0;
+  let ozet=`${dolu.length} plaka, fire %${fmt(fire)}`;if(fiyat)ozet+=`, taş ${Math.round(dolu.length*fiyat)} TL`;last.ozet=ozet;
+  let html=`<h2>${ozet}</h2><p><b>${mtul}</b></p>${uyari}<p class="note">Parçayı sürükleyip taşıyın; dokunursanız döner.</p><p id="pbil" style="font-weight:600"></p>`;
+  plates.forEach((pl,i)=>{
+    let g='',li='';
+    pl.put.forEach((p,j)=>{const x=p.x+t,y=p.y+t;
+      g+=`<g data-i="${j}" style="cursor:move"><rect x="${x}" y="${p.dh<10?y-(10-p.dh)/2:y}" width="${p.dw}" height="${Math.max(p.dh,10)}" fill="transparent"/><rect x="${x}" y="${y}" width="${p.dw}" height="${p.dh}" fill="var(--p)" stroke="var(--ink)" stroke-width=".4"/><text x="${x+p.dw/2}" y="${y+p.dh/2}" fill="var(--ink)" font-size="${Math.max(3.5,Math.min(9,p.dh*.8,p.dw*.2))}" text-anchor="middle" dominant-baseline="central">${p.no}: ${fmt(p.w)}×${fmt(p.h)}</text></g>`;
+      li+=`<div>${p.no}. ${p.n}: ${fmt(p.w)} × ${fmt(p.h)}</div>`;});
+    html+=`<h2>Plaka ${i+1}</h2><svg data-pl="${i}" viewBox="-1 -1 ${PW+2} ${PH+2}" style="overflow:visible"><rect width="${PW}" height="${PH}" fill="var(--card)" stroke="var(--ink)" stroke-width=".8"/>${g}</svg>${li}`;
+  });
+  $('out').innerHTML=html+'<button id="bos">Boş plaka ekle</button>';
+  $('bos').onclick=()=>{last.plates.push({put:[]});ciz2()};
+  document.querySelectorAll('svg[data-pl] g').forEach(surukle);
+}
+function sigar(pi,p,x,y,dw,dh){
+  const {t,PW,PH,k}=last,e=.01;
+  return x>=-e&&y>=-e&&x+dw<=PW-2*t+e&&y+dh<=PH-2*t+e&&!last.plates[pi].put.some(q=>q!==p&&x<q.x+q.dw+k-e&&x+dw+k>q.x+e&&y<q.y+q.dh+k-e&&y+dh+k>q.y+e);
+}
+const nokta=(svg,e)=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+function surukle(g){
+  g.onpointerdown=e=>{
+    e.preventDefault();const svg=g.ownerSVGElement,pi=+svg.dataset.pl,p=last.plates[pi].put[+g.dataset.i],a=nokta(svg,e),cx=e.clientX,cy=e.clientY;let oynadi=false;
+    g.setPointerCapture(e.pointerId);
+    g.onpointermove=m=>{if(Math.hypot(m.clientX-cx,m.clientY-cy)>6)oynadi=true;const b=nokta(svg,m);if(oynadi)g.setAttribute('transform',`translate(${b.x-a.x} ${b.y-a.y})`)};
+    g.onpointercancel=()=>ciz2();
+    g.onpointerup=u=>{
+      if(!oynadi){if(last.dondur&&sigar(pi,p,p.x,p.y,p.dh,p.dw)){[p.dw,p.dh]=[p.dh,p.dw];degisti();}else{ciz2();mesaj(last.dondur?'Burada dönemiyor.':'Damarlı taşta döndürülmez.');}return;}
+      g.style.pointerEvents='none';const hs=document.elementFromPoint(u.clientX,u.clientY)?.closest('svg[data-pl]');
+      if(!hs){ciz2();return;}
+      const hi=+hs.dataset.pl,b=nokta(hs,u),{t,PW,PH,k}=last,ic=nokta(svg,e);
+      let x=b.x-(ic.x-p.x),y=b.y-(ic.y-p.y);
+      const yap=(v,adaylar)=>{const y=adaylar.filter(c=>Math.abs(c-v)<6).sort((m,n)=>Math.abs(m-v)-Math.abs(n-v))[0];return y===undefined?v:y};
+      const o=last.plates[hi].put.filter(q=>q!==p);
+      x=yap(x,[0,PW-2*t-p.dw,...o.flatMap(q=>[q.x,q.x+q.dw+k,q.x-p.dw-k])]);y=yap(y,[0,PH-2*t-p.dh,...o.flatMap(q=>[q.y,q.y+q.dh+k,q.y-p.dh-k])]);
+      x=Math.max(0,Math.min(x,PW-2*t-p.dw));y=Math.max(0,Math.min(y,PH-2*t-p.dh));
+      if(!sigar(hi,p,x,y,p.dw,p.dh)){ciz2();mesaj('Oraya sığmıyor veya başka parçaya değiyor.');return;}
+      last.plates[pi].put.splice(last.plates[pi].put.indexOf(p),1);p.x=x;p.y=y;last.plates[hi].put.push(p);degisti();
+    };
+  };
+}
+function degisti(){last.elle=true;$('stokekle').disabled=true;ciz2();mesaj('Plan elle değiştirildi; kalan parçaları stoğa ekleme kapandı.');}
+const ana=document.querySelector('main'),adlar=['Ölçü','Parçalar','Plan','Teklif','İşler'],bol=adlar.map(()=>document.createElement('section'));
+let sira2=0;
+[...ana.children].filter(c=>c.tagName!=='H1').forEach(c=>{
+  if(c.tagName==='H2'&&c.textContent.startsWith('Ayarlar'))sira2=1;
+  if(c.querySelector('#fiyat'))sira2=2;
+  if(c.tagName==='H2'&&c.textContent.startsWith('Teklif'))sira2=3;
+  if(c.tagName==='H2'&&c.textContent.startsWith('Kalan'))sira2=4;
+  bol[sira2].append(c);
+});
+ana.append(...bol);
+const nav=document.createElement('nav');
+adlar.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>git(i);nav.append(b)});
+document.body.append(nav);
+function git(i){bol.forEach((s,j)=>{s.hidden=i!==j;const b=nav.children[j];b.style.background=i===j?'var(--acc)':'';b.style.color=i===j?'var(--on)':''});scrollTo(0,0);}
+bol[1].insertAdjacentHTML('afterbegin','<img id="kprev" alt="Kroki" hidden style="max-width:100%">');
+bol[1].insertAdjacentHTML('beforeend','<label id="konl" hidden style="display:block;margin:12px 0;color:var(--ink)"><input type="checkbox" id="konay"> Her ölçüyü krokiyle karşılaştırdım</label><button class="go" id="devam">Devam: kesim planı</button>');
+$('devam').onclick=()=>git(2);
+function isaretle(){document.querySelectorAll('.row input:not(.n)').forEach((x,i)=>x.classList.toggle('eksik',i%3<2&&!num(x.value)))}
+function okundu(){$('konl').hidden=false;$('konay').checked=false;isaretle();git(1);}
+$('list').addEventListener('input',()=>{isaretle();$('konay').checked=false});
+const asil=$('hesap').onclick;
+$('hesap').onclick=()=>{if(!$('konl').hidden&&!$('konay').checked){$('out').textContent='Önce Parçalar sekmesinde ölçüleri krokiyle karşılaştırıp onaylayın.';return;}asil();};
+$('ac').addEventListener('click',()=>{$('konl').hidden=true;const u=foto;goster(u);git(1)});
+git(0);
+async function gemOku(b64,gk,bil){
+  for(const m of ['gemini-3-flash-preview','gemini-3.1-flash-lite']){
+    try{
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':gk},
+        body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:b64}},{text:ISTEK2()}]}],generationConfig:{responseMimeType:'application/json'}})});
+      const j=await r.json();
+      if(r.status===429){bil('Gemini ücretsiz sınırı doldu. Biraz bekleyin, yarın tekrar deneyin veya Claude yolunu kullanın.');return null;}
+      if(r.status===400||r.status===403){bil('Gemini anahtarı geçersiz ya da bu bölgede kullanılamıyor: '+(j.error?.message||r.status));return null;}
+      if(!r.ok)continue;
+      const t=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');
+      return JSON.parse(t.match(/\{[\s\S]*\}/)[0]);
+    }catch(e){}
+  }
+  bil('Gemini ile okunamadı. İnterneti kontrol edin veya Claude yolunu deneyin.');return null;
+}
+function ISTEK2(){return ISTEK+' Ek alanlar: her parçaya "emin": true/false (rakam silik, belirsiz veya tahmine yakınsa false). En üst düzeye "sayilar": krokide yazan BÜTÜN ölçü sayıları (mm). Cevaplamadan önce krokiyi ikinci kez tara: atlanan parça veya yanlış okunan rakam var mı kontrol et.'}
+function denetle(d){
+  const rows=[...document.querySelectorAll('.row')];
+  (d.parcalar||[]).forEach((p,i)=>{if(p.emin===false&&rows[i])[...rows[i].querySelectorAll('input')].slice(0,2).forEach(x=>x.classList.add('supheli'))});
+  const kul=[...document.querySelectorAll('.row input'),...$('kenar').value.split(/[;\s]+/).map(v=>({value:v}))].map(x=>num(x.value));
+  const bos=[...new Set((d.sayilar||[]).map(num))].filter(v=>v>0&&!kul.some(k=>Math.abs(k-v)<.6));
+  $('uyar').textContent=(bos.length?'Krokide var ama listede yok: '+bos.map(fmt).join('; ')+'. Atlanan parça olabilir, kontrol edin. ':'')+((d.parcalar||[]).some(p=>p.emin===false)?'Turuncu kutular okumada emin olunmayan ölçüler.':'');
+}
+$('konl').insertAdjacentHTML('beforebegin','<p id="uyar" style="font-weight:600"></p>');
+let sonFoto=null;
+for(const id of ['cek','sec2'])$(id).addEventListener('change',e=>{if(e.target.files[0])sonFoto=e.target.files[0]},true);
+$('gonder').onclick=async()=>{
+  const bil=t=>$('fmsg').textContent=t;
+  try{await navigator.clipboard.writeText(ISTEK2())}catch(e){}
+  const data={text:ISTEK2()};if(sonFoto)data.files=[sonFoto];
+  if(navigator.canShare&&navigator.canShare(data)){try{await navigator.share(data);bil('Talimat ayrıca kopyalandı. Claude’da görünmüyorsa yapıştırın.')}catch(e){}}
+  else bil('Talimat kopyalandı. Claude uygulamasında krokiyi ekleyip yapıştırın.');
+};
+$('aktarc').onclick=()=>{
+  try{const d=JSON.parse($('cevap').value.match(/\{[\s\S]*\}/)[0]);if(!d.parcalar?.length)throw 0;load(d);okundu();denetle(d);$('cevap').value='';$('paylas').hidden=true;$('fis').hidden=true;}
+  catch(e){$('fmsg').textContent='Cevap okunamadı. Claude’un cevabının tamamını kopyalayıp yapıştırın.';}
+};
+const tasOku=()=>{try{return JSON.parse(localStorage.getItem('taslar'))||{}}catch(e){return{}}};
+const tasYaz=o=>{try{localStorage.setItem('taslar',JSON.stringify(o))}catch(e){}tasListe();};
+bol[1].querySelector('h2').insertAdjacentHTML('beforebegin',`<h2>Taş türü</h2>
+<select id="tsec" aria-label="Taş türü"></select>
+<input id="tasad" placeholder="Taş adı (kaydetmek için)" style="margin-top:6px">
+<div class="g" style="margin-top:6px"><button id="tkaydet">Ayarları taşa kaydet</button><button id="tsil">Taşı sil</button></div>
+<p class="note" id="tnot">Taşı seçince plaka boyu ve damar ayarı otomatik gelir.</p>`);
+function tasListe(){const o=tasOku(),s=$('tsec'),v=s.value;s.replaceChildren(new Option('— taş seçin —',''),...Object.keys(o).map(n=>new Option(n)));s.value=o[v]?v:'';}
+$('tsec').onchange=()=>{const n=$('tsec').value,t=tasOku()[n];if(!t)return;$('W').value=t.W;$('H').value=t.H;$('damar').checked=t.damar;$('takip').checked=!!t.takip;$('tas').value=n;$('tasad').value=n;$('tnot').textContent=`${n}: ${t.W} × ${t.H} mm, ${t.damar?'damarlı (döndürülmez)':'döndürülebilir'}.`;};
+$('tkaydet').onclick=()=>{const n=$('tasad').value.trim();if(!n){$('tnot').textContent='Önce taş adını yazın.';return;}const o=tasOku();o[n]={W:num($('W').value),H:num($('H').value),damar:$('damar').checked,takip:$('takip').checked};tasYaz(o);$('tsec').value=n;$('tas').value=n;$('tnot').textContent=`${n} kaydedildi.`;};
+$('tsil').onclick=()=>{const n=$('tsec').value,b=$('tsil');if(!n)return;if(b.dataset.ok){const o=tasOku();delete o[n];tasYaz(o);delete b.dataset.ok;b.textContent='Taşı sil';}else{b.dataset.ok=1;b.textContent='Silmek için tekrar dokunun';setTimeout(()=>{delete b.dataset.ok;b.textContent='Taşı sil'},3000)}};
+tasListe();
 </script></body></html>
