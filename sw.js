@@ -1,3 +1,11 @@
-const C='tezgah-v22',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
-self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request,{ignoreSearch:true}))));
+const C='tezgah-v37',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
+  e.respondWith((async()=>{
+    const c=await caches.open(C),net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r});net.catch(()=>{});
+    try{return await Promise.race([net,new Promise((_,j)=>setTimeout(j,2500))])}
+    catch(x){const m=await c.match(e.request,{ignoreSearch:true});return m||net}
+  })());
+});
