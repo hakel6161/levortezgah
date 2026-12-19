@@ -43,24 +43,25 @@ header#marka .alt{font-size:13px;opacity:.85}
 .btn{display:block;text-align:center;border:1px solid var(--line);border-radius:6px;padding:9px;margin:6px 0;cursor:pointer;color:var(--ink);background:var(--card)}
 .row{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card)}
 .rowh{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:6px;font-size:12px;color:var(--soft);padding:0 8px;margin-bottom:2px}
+button.act{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.pnl{order:-1;display:flex;gap:8px;align-items:center}.pn{min-width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;background:#7b1e2b}.pnl input{flex:1}
+#fotokap{position:sticky;top:var(--hh,80px);z-index:11;background:var(--bg);padding:4px 0}
+.rz{position:absolute;inset:0;pointer-events:none}
+.rzb{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;border-radius:14px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 0 2px #0007;cursor:pointer;font-size:14px}
+.rzb.sel{background:#facc15!important;color:#000;transform:translate(-50%,-50%) scale(1.5);z-index:5;box-shadow:0 0 0 3px #e11d48}
+.row.sel{outline:3px solid #facc15;outline-offset:2px}.row{scroll-margin-top:45vh}.pn{cursor:pointer}
 </style></head><body><main>
 <header id="marka"><div class="mk">LEVORSTONE</div><div class="alt">Tezgah kesim planı</div></header>
 <label class="go">Kroki fotoğrafı çek<input type="file" id="cek" accept="image/*" capture="environment" hidden></label>
 <label class="go">Dosyalardan seç<input type="file" id="sec2" accept="image/*" hidden></label>
 <p class="note" id="fmsg">Ölçüler okununca krokiyle karşılaştırın.</p>
-<div id="yontem" style="margin:6px 0"><b>Okuma yöntemi</b><br>
-<label style="color:var(--ink)"><input type="radio" name="yn" value="uyg"> Claude uygulaması (ücretsiz)</label><br>
-<label style="color:var(--ink)"><input type="radio" name="yn" value="gemini"> Gemini (ücretsiz anahtar)</label><br>
-<label style="color:var(--ink)"><input type="checkbox" id="cift" checked> Çift okuma: iki kez okuyup farkları işaretle (daha güvenilir, iki kat kota)</label></div>
-<div id="y-uyg"><p class="note">Fotoğrafı seçince Claude’a gönderilir. Claude’un cevabını aşağıya yapıştırın.</p>
+<div id="y-gemini"><p class="note">Fotoğraf Google Gemini ile okunur. Ücretsiz anahtar: aistudio.google.com → “Get API key”.</p>
+<input id="gkey" type="password" placeholder="Gemini API anahtarı" autocomplete="off"></div>
+<details id="gel"><summary class="note">Gemini çalışmazsa: Claude uygulamasıyla oku</summary>
+<div id="y-uyg"><p class="note">Fotoğrafı Claude’a gönderin, cevabı aşağıya yapıştırın.</p>
 <button id="gonder">Fotoğrafı ve talimatı Claude’a gönder</button>
 <textarea id="cevap" rows="4" placeholder="Claude’un cevabını buraya yapıştırın" style="width:100%;margin:6px 0;font:inherit"></textarea>
-<button id="aktarc">Ölçüleri listeye aktar</button></div>
-<div id="y-gemini" hidden><p class="note">aistudio.google.com → “Get API key” ile ücretsiz anahtar alın ve buraya yapıştırın. Günlük sınırı vardır.</p>
-<input id="gkey" type="password" placeholder="Gemini API anahtarı" autocomplete="off"></div>
-<details id="gel"><summary class="note">Gelişmiş</summary>
-<label style="color:var(--ink)"><input type="radio" name="yn" value="api"> Claude API anahtarı (ücretli)</label>
-<div id="y-api" hidden><input id="anahtar" type="password" placeholder="Anthropic API anahtarı (sk-ant-…)" autocomplete="off"></div></details>
+<button id="aktarc">Ölçüleri listeye aktar</button></div></details>
 <details id="czk" open><summary style="font-weight:600;padding:8px 0">Ölçü alırken çiz</summary>
 <div class="tb"><button data-t="kalem">✏️<small>Kalem</small></button><button data-t="silgi">🧽<small>Silgi</small></button><button data-t="yazi">📏<small>Ölçü</small></button><button data-t="duz">➖<small>Çizgi</small></button><button data-t="dalga">〰️<small>Ön alın</small></button></div>
 <div class="tb4"><button id="zy">＋<small>Yakın</small></button><button id="zu">－<small>Uzak</small></button><button data-t="el">✋<small>Kaydır</small></button><button id="kilit">🔓<small>Kilitle</small></button></div>
@@ -116,16 +117,17 @@ header#marka .alt{font-size:13px;opacity:.85}
 <script>
 const $=id=>document.getElementById(id), num=v=>parseFloat(String(v).replace(',','.'))||0, fmt=n=>String(Math.round(n*10)/10).replace('.',',');
 const types={tezgah:'Tezgah',ara:'Tezgah arası',davlumbaz:'Davlumbaz arkası',diger:'Diğer',boru:'Boru kapama'};
+var rowSay=0,konum={},secili=null;
 function addRow(p={}){
   const d=document.createElement('div');d.className='row';
-  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" placeholder="Ek yeri, soldan (mm): örn. 290" aria-label="Ek yeri"><span class="n note es"></span><span class="n alin"><b>Ön alın:</b> <label><input type="checkbox" class="af"> Ön</label> <label><input type="checkbox" class="as"> Sol yan</label> <label><input type="checkbox" class="ag"> Sağ yan</label> <input type="checkbox" class="ab" hidden> <label><input type="checkbox" class="a4"> Ada tezgah: dört kenar ön detay</label></span>';
+  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" hidden placeholder="Ek yeri" aria-label="Ek yeri"><span class="n note es"></span><select class="n esn" hidden aria-label="Tezgahla eşleştir"></select><span class="n alin"><b>Ön alın:</b> <label><input type="checkbox" class="af"> Ön</label> <label><input type="checkbox" class="as"> Sol yan</label> <label><input type="checkbox" class="ag"> Sağ yan</label> <input type="checkbox" class="ab" hidden> <label><input type="checkbox" class="a4"> Ada tezgah: dört kenar ön detay</label></span><div class="n pnl"><b class="pn">1</b><input class="et" placeholder="Etiket / not (isteğe bağlı)"></div>';
   const [w,h,a,ek]=d.querySelectorAll('input');ek.value=p.ek||'';
   d.querySelector('select').value=types[p.tip]?p.tip:'diger';
   const al=p.alin||[true,false,false];d.querySelector('.af').checked=!!al[0];d.querySelector('.as').checked=!!al[1];d.querySelector('.ag').checked=!!al[2];d.querySelector('.ab').checked=!!al[3];d.querySelector('.a4').checked=al[0]&&al[1]&&al[2]&&al[3];
   d.querySelector('.a4').onchange=e=>{['.af','.as','.ag','.ab'].forEach(q=>d.querySelector(q).checked=e.target.checked)};
   const gor=()=>{const v=d.querySelector('select').value,k=d.querySelectorAll('input');d.querySelector('.alin').hidden=v!=='tezgah';k[1].inputMode=v==='boru'?'text':'decimal';k[1].placeholder=v==='boru'?'Genişlikler: 80; 90; 80':'En';k[0].placeholder=v==='boru'?'Boy (boş=ara)':'Boy';k[3].hidden=v==='boru'};d.querySelector('select').onchange=gor;gor();
   w.value=p.boy||'';h.value=p.en||'';a.value=p.adet||1;
-  d.querySelector('button').onclick=()=>d.remove();
+  d.dataset.id='r'+(++rowSay);{const k=p.konum&&(Array.isArray(p.konum)?{x:p.konum[0],y:p.konum[1]}:p.konum);if(k&&typeof k.x==='number'&&typeof k.y==='number')konum[d.dataset.id]={x:Math.max(0,Math.min(1,k.x)),y:Math.max(0,Math.min(1,k.y))};}d.querySelector('.pn').onclick=()=>parcaSec(d.dataset.id,false,true);d.querySelector('.et').value=p.et||'';d.querySelector('button').onclick=()=>{d.remove();isaretle()};
   $('list').append(d);
 }
 function load(data){
@@ -205,20 +207,20 @@ function enIyi(items,W,H,k,rot,on,ms){
 }
 
 $('hesap').onclick=()=>{
-  const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked&&!$('takip').checked,ek=$('ek').checked;
+  const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked,ek=$('ek').checked;
   const raw=[],bad=[];
   const araRow=[...document.querySelectorAll('.row')].find(d=>d.querySelector('select').value==='ara'&&num(d.querySelectorAll('input')[1].value)>0),araH=araRow?Math.max(0,num(araRow.querySelectorAll('input')[1].value)-alin):0;
   const es=eslesme(),satirlar=[...document.querySelectorAll('.row')];
   satirlar.forEach((d,ri)=>{
-    const tip=d.querySelector('select').value,[a,b,c]=[...d.querySelectorAll('input')].map(i=>num(i.value));
+    const tip=d.querySelector('select').value,[a,b,c]=[...d.querySelectorAll('input')].map(i=>num(i.value)),et=(d.querySelector('.et').value||'').trim();
     if(tip==='boru'){const ws=d.querySelectorAll('input')[1].value.split(/[;\s]+/).map(num).filter(v=>v>0),len=a||araH;
       if(!len||!ws.length){bad.push({n:'Boru kapama (ölçü eksik, plana eklenmedi)',w:len,h:ws[0]||0});return;}
-      for(let k=0;k<Math.min(c||1,50);k++)ws.forEach(x=>raw.push({tip:'boru',n:'Boru kapama',w:len,h:x}));return;}
+      for(let k=0;k<Math.min(c||1,50);k++)ws.forEach(x=>raw.push({tip:'boru',et,n:'Boru kapama',w:len,h:x}));return;}
     const h=tip==='ara'?(b?b-alin:araH):b,boru=!a&&tip==='diger'&&b>0&&b<=150,w=a||(boru?araH:(tip==='ara'&&es[ri]!==undefined?num(satirlar[es[ri]].querySelectorAll('input')[0].value):0));
     if(!(w>0&&h>0))bad.push({n:types[tip]+' (ölçü eksik, plana eklenmedi)',w,h:b});
     else for(let i=0;i<Math.min(c||1,50);i++){const nm=boru?'Boru kapama':types[tip],cuts=d.querySelectorAll('input')[3].value.split(/[;\s]+/).map(num).filter(v=>v>0&&v<w).sort((x,y)=>x-y),e=[0,...cuts,w],main=i===0&&!raw.some(p=>p.tip===tip);
-      for(let j=0;j<e.length-1;j++){const last=j===e.length-2;raw.push({tip,grp:tip==='tezgah'?ri:tip==='ara'?es[ri]:undefined,n:nm+(cuts.length?' parça '+(j+1):''),w:e[j+1]-e[j],h,hole:main&&last&&tip==='tezgah',priz:main&&last&&tip==='ara'});}
-      if(tip==='tezgah'){if(d.querySelector('.af').checked)for(let j=0;j<e.length-1;j++)raw.push({n:'Ön alın',tip:'alin',grp:ri,w:e[j+1]-e[j],h:alin});if(d.querySelector('.as').checked)raw.push({n:'Ön alın (sol yan)',tip:'alin2',w:h,h:alin});if(d.querySelector('.ag').checked)raw.push({n:'Ön alın (sağ yan)',tip:'alin2',w:h,h:alin});if(d.querySelector('.ab').checked)for(let j=0;j<e.length-1;j++)raw.push({n:'Ön alın',tip:'alinA',grp:ri,w:e[j+1]-e[j],h:alin});}}
+      for(let j=0;j<e.length-1;j++){const last=j===e.length-2;raw.push({tip,et,ri,grp:tip==='tezgah'?ri:tip==='ara'?es[ri]:undefined,n:nm+(cuts.length?' parça '+(j+1):''),w:e[j+1]-e[j],h,hole:main&&last&&tip==='tezgah',priz:main&&last&&tip==='ara'});}
+      if(tip==='tezgah'){if(d.querySelector('.af').checked)for(let j=0;j<e.length-1;j++)raw.push({n:'Ön alın',et:et?et+' (ön alın)':'',tip:'alin',grp:ri,w:e[j+1]-e[j],h:alin});if(d.querySelector('.as').checked)raw.push({n:'Ön alın (sol yan)',et:et?et+' (sol yan)':'',tip:'alin2',w:h,h:alin});if(d.querySelector('.ag').checked)raw.push({n:'Ön alın (sağ yan)',et:et?et+' (sağ yan)':'',tip:'alin2',w:h,h:alin});if(d.querySelector('.ab').checked)for(let j=0;j<e.length-1;j++)raw.push({n:'Ön alın',et:et?et+' (ön alın)':'',tip:'alinA',grp:ri,w:e[j+1]-e[j],h:alin});}}
   });
   $('kenar').value.split(/[;\s]+|,(?=\s|\d\d)/).map(num).filter(v=>v>0).forEach(v=>raw.push({n:'Ön alın',tip:'alin',w:v,h:alin}));
   if(!raw.length||W<=0||H<=0){$('out').textContent='Önce en az bir parçanın boyunu ve enini girin.';return;}
@@ -228,22 +230,29 @@ $('hesap').onclick=()=>{
     if(fits(p.w,p.h)){items.push(p);continue;}
     const n=Math.ceil(p.w/W);
     if(p.n==='Ön alın'&&ek&&n>1&&fits(p.w/n,p.h))for(let i=1;i<=n;i++)items.push({n:p.n+' ek '+i+'/'+n,tip:'alin',w:p.w/n,h:p.h});
-    else bad.push({...p,n:p.n+(n>1?' (sığmıyor, ek yeri yazın)':' (plakaya sığmıyor)')});
+    else bad.push({...p,n:p.n+' (plakaya sığmıyor)'});
   }
   const orders=[p=>p.w*p.h,p=>Math.max(p.w,p.h),p=>p.h,p=>p.w];
-  let on,kalan=items,uy='';if($('takip').checked){const r=bantlar(items,W,H,k);on=r.plates;kalan=r.rest;uy=r.uyari;}
-  const plates=enIyi(kalan,W,H,k,rot,on,400);
-  const PWt=W+2*t,PHt=H+2*t,used=plates.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h,0),0);
-  const fire=plates.length?100*(1-used/(plates.length*PWt*PHt)):0,fiyat=num($('fiyat').value);
-  let ozet=`${plates.length} plaka, fire %${fmt(fire)}`;
-  if(fiyat)ozet+=`, taş ${Math.round(plates.length*fiyat)} TL (fire payı ${Math.round(plates.length*fiyat*fire/100)} TL)`;
+  const rotN=!$('damar').checked;
+  const planYap=takip=>{let on,kalan=items,uy='';const r0=takip?false:rotN;
+    if(takip){const r=bantlar(items,W,H,k);on=r.plates;kalan=r.rest;uy=r.uyari;}
+    const pl=enIyi(kalan,W,H,k,r0,on,250),yer=pl.reduce((a,p)=>a+p.put.length,0);
+    if(yer<items.length)uy+=`<p><b>Uyarı:</b> ${items.length-yer} parça bu planda yerleştirilemedi (döndürmeden sığmıyor).</p>`;
+    return{pl,uy,rot:r0};};
+  const pT=planYap(true),pN=planYap(false);planlar={T:pT,N:pN};
   const boyTop=tip=>[...document.querySelectorAll('.row')].filter(d=>d.querySelector('select').value===tip).reduce((s,d)=>{const i=d.querySelectorAll('input');return s+(tip==='davlumbaz'?Math.max(num(i[0].value),num(i[1].value)):num(i[0].value))*(num(i[2].value)||1)},0)/1000;
   const iki=v=>v.toFixed(2).replace('.',','),mtT=boyTop('tezgah'),mtA=boyTop('ara'),mtD=boyTop('davlumbaz'),mf=num($('mf').value);
   const mtul=`Metretül: tezgah ${iki(mtT)} + tezgah arası ${iki(mtA)} + davlumbaz arkası ${iki(mtD)} = ${iki(mtT+mtA+mtD)} mtül`+(mf?`, tutar ${Math.round((mtT+mtA+mtD)*mf)} TL`:'');
-  const uyari=uy+bad.map(p=>`<p><b>Planda yok:</b> ${p.n} ${fmt(p.w)} × ${fmt(p.h)}</p>`).join('');let sira=0;
-  const tc=t/10,cm=plates.map(pl=>({put:pl.put.map(p=>({...p,no:++sira,cuts:[],x:p.x/10,y:p.y/10,dw:p.dw/10,dh:p.dh/10}))}));
-  last={plates:cm,t:tc,PW:PWt/10,PH:PHt/10,ozet,mtul,fis:{mtT,mtA,mtD,mf},kalan:plates.flatMap(p=>p.free.map(r=>[Math.floor(r.w-k),Math.floor(r.h-k)])).filter(([a,b])=>Math.max(a,b)>=300&&Math.min(a,b)>=100)};
-  Object.assign(last,{mtul,uyari,fiyat,k:k/10,dondur:rot,elle:false});ciz2();$('paylas').hidden=false;$('pdf').hidden=false;$('fis').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
+  const kur=x=>{
+    const plates=x.pl,PWt=W+2*t,PHt=H+2*t,used=plates.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h,0),0);
+    const fire=plates.length?100*(1-used/(plates.length*PWt*PHt)):0,fiyat=num($('fiyat').value);
+    let ozet=`${plates.length} plaka (${$('W').value}×${$('H').value}), fire %${fmt(fire)}`;
+    if(fiyat)ozet+=`, taş ${Math.round(plates.length*fiyat)} TL (fire payı ${Math.round(plates.length*fiyat*fire/100)} TL)`;
+    const uyari=x.uy+bad.map(p=>`<p><b>Planda yok:</b> ${p.n} ${fmt(p.w)} × ${fmt(p.h)}${p.ri!==undefined&&p.w>W?` <button data-bol="${p.ri}" style="margin-top:6px">Eşit parçalara böl (ek yap) ve planla</button>`:''}</p>`).join('');let sira=0;
+    const tc=t/10,cm=plates.map(pl=>({put:pl.put.map(p=>({...p,no:++sira,cuts:[],x:p.x/10,y:p.y/10,dw:p.dw/10,dh:p.dh/10}))}));
+    last={plates:cm,t:tc,PW:PWt/10,PH:PHt/10,ozet,mtul,fis:{mtT,mtA,mtD,mf},kalan:plates.flatMap(p=>p.free.map(r=>[Math.floor(r.w-k),Math.floor(r.h-k)])).filter(([a,b])=>Math.max(a,b)>=300&&Math.min(a,b)>=100),uyari,fiyat,k:k/10,dondur:x.rot,elle:false,mod:x===pT?'T':'N',sayi:{T:pT.pl.filter(p=>p.put.length).length,N:pN.pl.filter(p=>p.put.length).length}};
+    ciz2();};
+  kurPlan=kur;kur($('takip').checked?pT:pN);$('paylas').hidden=false;$('pdf').hidden=false;$('fis').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
 };
 
 addRow({tip:'tezgah'});
@@ -262,6 +271,7 @@ $('paylas').onclick=async()=>{
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
 };
+var planlar={},kurPlan=null;
 const ids=['alin','kerf','W','H','trim','kenar','fiyat','ad','mf','tas','must','tel'];
 const read=()=>{try{return JSON.parse(localStorage.getItem('isler'))||{}}catch(e){return{}}};
 const write=o=>{try{localStorage.setItem('isler',JSON.stringify(o));return true}catch(e){return false}};
@@ -269,10 +279,10 @@ const list=()=>{$('isler').replaceChildren(...(Object.keys(read()).length?[]:[ne
 $('kaydet').onclick=()=>{
   const n=$('ad').value.trim();if(!n){$('durum').textContent='Önce iş adı yazın.';return;}
   const o=read();if(o[n]&&$('kaydet').dataset.ok!==n){$('kaydet').dataset.ok=n;$('durum').textContent='Aynı adlı iş var. Üzerine yazmak için tekrar dokunun.';setTimeout(()=>delete $('kaydet').dataset.ok,4000);return;}delete $('kaydet').dataset.ok;
-  if(n!==isAd){isNo=(o[n]&&o[n].no)||sonrakiNo();isAd=n;}o[n]={no:isNo,tarih:(o[n]&&o[n].tarih)||bugun(),foto,cz,v:ids.map(i=>$(i).value),damar:$('damar').checked,takip:$('takip').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek,alin:[d.querySelector('.af').checked,d.querySelector('.as').checked,d.querySelector('.ag').checked,d.querySelector('.ab').checked]}})};
+  if(n!==isAd){isNo=(o[n]&&o[n].no)||sonrakiNo();isAd=n;}o[n]={no:isNo,tarih:(o[n]&&o[n].tarih)||bugun(),foto,cz,v:ids.map(i=>$(i).value),damar:$('damar').checked,takip:$('takip').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek,konum:konum[d.dataset.id]||null,et:d.querySelector('.et').value,es:(()=>{const v=d.dataset.es;if(!v)return'';if(v==='yok')return'yok';return[...document.querySelectorAll('.row')].findIndex(r=>r.dataset.id===v)})(),alin:[d.querySelector('.af').checked,d.querySelector('.as').checked,d.querySelector('.ag').checked,d.querySelector('.ab').checked]}})};
   $('durum').textContent=write(o)?'Kaydedildi: '+isNo+'.':'Kaydedilemedi.';list();$('isler').value=n;
 };
-$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;isNo=j.no||null;isAd=$('isler').value;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('takip').checked=!!j.takip;$('ek').checked=j.ek;cz=j.cz||[];goster(j.foto||'');sakla();ciz();$('list').innerHTML='';j.rows.forEach(addRow);$('out').innerHTML='';$('paylas').hidden=true;};
+$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;isNo=j.no||null;isAd=$('isler').value;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('takip').checked=!!j.takip;$('ek').checked=j.ek;cz=j.cz||[];goster(j.foto||'');sakla();ciz();$('list').innerHTML='';j.rows.forEach(addRow);{const R=[...document.querySelectorAll('.row')];j.rows.forEach((r,i)=>{if(r.es==='yok')R[i].dataset.es='yok';else if(typeof r.es==='number'&&r.es>=0&&R[r.es])R[i].dataset.es=R[r.es].dataset.id})}$('out').innerHTML='';$('paylas').hidden=true;};
 $('sil').onclick=()=>{const o=read(),n=$('isler').value;if(n&&$('durum').dataset.sil===n){delete o[n];write(o);list();$('durum').textContent='Silindi.';delete $('durum').dataset.sil;}else if(n){$('durum').dataset.sil=n;$('durum').textContent='Silmek için Sil’e tekrar dokunun.';}};
 list();
 const cv=$('cv'),cx=cv.getContext('2d');let cz=[],tool='kalem',bas=null,iz=null,hist=[],hedef=null,zm=1,ox=0,oy=0,ptr=new Map(),pin=null;
@@ -427,7 +437,7 @@ function aktar(p){
   document.querySelectorAll('.row').forEach(d=>{const i=d.querySelectorAll('input');if(!i[0].value&&!i[1].value)d.remove()});
   addRow({tip:$('ptip').value,boy:ilk,en:l.v});$('pmsg').textContent=`Listeye eklendi: ${ilk} × ${l.v}`;ilk=null;
 }
-function goster(u){foto=u;if($('kmark'))$('kmark').replaceChildren();if($('kwrap'))$('kwrap').hidden=!u;const o=$('kprev');if(o){o.hidden=!u;if(u)o.src=u;}$('kimg').hidden=!u;if(u)$('kimg').src=u;$('kf').value='';}
+function goster(u){foto=u;if($('kmark'))$('kmark').replaceChildren();if($('fotokap'))$('fotokap').hidden=!u;const o=$('kprev');if(o){o.hidden=!u;if(u)o.src=u;}$('kimg').hidden=!u;if(u)$('kimg').src=u;$('kf').value='';}
 $('kf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f),o=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);goster(c.toDataURL('image/jpeg',.7));};
 $('fis').onclick=async()=>{
   const {mtT,mtA,mtD,mf}=last.fis,top=mtT+mtA+mtD,f=v=>v.toFixed(2).replace('.',',');
@@ -446,27 +456,20 @@ function stokYaz(a){try{localStorage.setItem('stok',JSON.stringify(a))}catch(e){
 function stokGoster(){if(!stokOku().length){$('stok').innerHTML='<p class="note">Henüz kayıtlı parça yok. Plan çıkarınca kalanları Plan sekmesinden ekleyebilirsiniz.</p>';return;}$('stok').replaceChildren(...stokOku().map((x,i)=>{const b=document.createElement('button');b.textContent=`${x.tas}: ${x.a} × ${x.b} mm — kullanıldıysa sil`;b.style.marginBottom='4px';b.onclick=()=>{if(b.dataset.ok){const a=stokOku();a.splice(i,1);stokYaz(a)}else{b.dataset.ok=1;b.textContent='Silmek için tekrar dokunun'}};return b}));}
 $('stokekle').onclick=()=>{stokYaz([...stokOku(),...last.kalan.map(([a,b])=>({tas:$('tas').value||'Taş',a,b}))]);$('stokekle').disabled=true;};
 stokGoster();
-try{$('anahtar').value=localStorage.getItem('anahtar')||'';$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
-const ynGoster=()=>{const v=document.querySelector('[name=yn]:checked').value;$('y-uyg').hidden=v!=='uyg';$('y-gemini').hidden=v!=='gemini';$('y-api').hidden=v!=='api';try{localStorage.setItem('yn',v)}catch(e){}};
-document.querySelectorAll('[name=yn]').forEach(r=>r.onchange=ynGoster);
-{let v='uyg';try{v=localStorage.getItem('yn')||(localStorage.getItem('gkey')?'gemini':'uyg')}catch(e){}document.querySelector(`[name=yn][value=${v}]`).checked=true;if(v==='api')$('gel').open=true;ynGoster();}
+try{$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
 $('gkey').onchange=()=>{try{localStorage.setItem('gkey',$('gkey').value.trim())}catch(e){}};
-$('anahtar').onchange=()=>{try{localStorage.setItem('anahtar',$('anahtar').value.trim())}catch(e){}};
-const ISTEK="Sen taş tezgah (mermer, granit, kuvars, seramik) imalatında deneyimli bir ölçü uzmanısın. Fotoğraftaki el çizimi mutfak veya banyo tezgahı ölçü krokisini dikkatle oku ve kesilecek parçaları çıkar. Fotoğraf yan veya ters olabilir, önce yönünü anla. Krokideki ölçüler çoğunlukla cm yazılır (ondalık virgül veya nokta olabilir): BÜTÜN ölçüleri mm olarak ver (61,3 yazıyorsa 613); zaten mm ise aynen bırak. Müşteri adı, telefon, adres gibi kişisel bilgileri ASLA yazma.\n\nParça türleri (tip): \"tezgah\" = yatay ana tezgah parçası (ek çizgisiyle ayrılmış her dikdörtgen ayrı parçadır); \"ara\" = tezgah arası, tezgahın arkasında duvara dikey yükselen panel; \"davlumbaz\" = davlumbaz veya ocak arkasında yükselen büyük parça (iki ölçüsü: boy ve en); \"boru\" = boru kapama, L veya U şekilli küçük parça, çizimde 2, 3 veya 4 genişlik yazar; \"diger\" = süpürgelik ve diğer şeritler (en = genişlik, boy = ilgili duvar uzunluğu).\n\nKurallar:\n1. boy uzun ölçü, en kısa ölçüdür.\n2. \"Top\" veya \"Toplam\" yazan ölçü toplam uzunluktur. Ek yeri çizgisiyle ayrılıp ayrıca yazılan uç bölümler (örn. 29 ve 315) aynı parçanın bölümleridir: boy = bölümlerin toplamı, ek = soldaki bölümün uzunluğu (mm, metin, örn. \"290\"); birden fazla ek varsa noktalı virgülle. Toplam mı bölüm mü olduğundan emin değilsen belirsiz alanına yaz ve soru sor.\n3. Dalgalı çizgi, ön alın (ön detay) yapılacak kenardır. Her \"tezgah\" parçası için \"alin\":[ön,sol yan,sağ yan,karşı uzun kenar] ver; dalgalı çizgi hangi kenardaysa true. Ön, kullanıcıya bakan uzun kenardır. Dördüncü eleman yalnız ADA tezgahta (dört tarafı serbest, dört kenarı da dalgalı) true olur; ada tezgahta tezgah arası yoktur. Standart tezgahta arka kenar duvar veya tezgah arası tarafıdır, ön alın yapılmaz. Dalgalı çizgi hiç yoksa [true,false,false,false] ver.\n4. Evye, ocak, priz ve delik ölçüleri parça DEĞİLDİR; yalnız \"sayilar\" listesine yaz.\n5. Her tezgah arası parçası, tezgahın arkasında durduğu için boyu yaklaşık aynı olan tezgah parçasıyla eşleşir; ölçüleri okurken bu eşleşmeyi kullan: arada boyu yazmıyorsa veya silikse eşleşen tezgahın boyunu yaz, farklı okuduysan belirsiz alanına ekle. Bir panelin yüksekliği (en) yazmıyorsa 0 bırak (uygulama diğer panelden tamamlar).\n6. Boru kapama: tip \"boru\", boy yazmıyorsa 0, en = genişlikleri noktalı virgülle yazılmış METİN (örn. \"80; 90; 80\"), adet 1. Birden fazla ayrı boru kapama varsa her biri ayrı parça.\n7. Krokide plaka (taş levha) ölçüsü yazıyorsa \"plaka\":{\"boy\":3200,\"en\":1600} ekle, yazmıyorsa bu alanı hiç ekleme.\n8. Okuyamadığın veya tahmin etmen gereken ölçüye 0 yaz, uydurma.\n\nÇıktı: SADECE şu biçimde JSON ver, başka metin yazma:\n{\"parcalar\":[{\"tip\":\"tezgah\",\"boy\":0,\"en\":0,\"adet\":1,\"ek\":\"\",\"alin\":[true,false,false,false],\"emin\":true}],\"kenarlar\":[0],\"sayilar\":[0],\"plaka\":{\"boy\":0,\"en\":0},\"belirsiz\":[{\"parca\":0,\"alan\":\"boy\",\"deger\":0,\"x\":0.5,\"y\":0.5,\"neden\":\"\"}],\"sorular\":[{\"soru\":\"\",\"secenekler\":[\"\",\"\"]}]}\n\"sayilar\": krokide yazan BÜTÜN sayılar (mm). \"belirsiz\": emin olmadığın HER rakam için bir kayıt (parca = parcalar dizisindeki sıra, 0'dan başlar; alan = boy veya en; deger = okuduğun; x ve y = rakamın fotoğraftaki yaklaşık konumu, soldan ve yukarıdan 0 ile 1 arası oran; neden = kısa). \"sorular\": kroki yorumunda karar veremediğin konular için en fazla 4 kısa, seçenekli soru (gereksiz soru sorma). Cevaplamadan önce krokiyi ikinci kez tara: atlanan parça veya yanlış okunan rakam var mı kontrol et.";
+const ISTEK="Sen taş tezgah (mermer, granit, kuvars, seramik) imalatında deneyimli bir ölçü uzmanısın. Fotoğraftaki el çizimi mutfak veya banyo tezgahı ölçü krokisini dikkatle oku ve kesilecek parçaları çıkar. Fotoğraf yan veya ters olabilir, önce yönünü anla. Krokideki ölçüler çoğunlukla cm yazılır (ondalık virgül veya nokta olabilir): BÜTÜN ölçüleri mm olarak ver (61,3 yazıyorsa 613); zaten mm ise aynen bırak. Müşteri adı, telefon, adres gibi kişisel bilgileri ASLA yazma.\n\nParça türleri (tip): \"tezgah\" = yatay ana tezgah parçası (ek çizgisiyle ayrılmış her dikdörtgen ayrı parçadır); \"ara\" = tezgah arası, tezgahın arkasında duvara dikey yükselen panel; \"davlumbaz\" = davlumbaz veya ocak arkasında yükselen büyük parça (iki ölçüsü: boy ve en); \"boru\" = boru kapama, L veya U şekilli küçük parça, çizimde 2, 3 veya 4 genişlik yazar; \"diger\" = süpürgelik ve diğer şeritler (en = genişlik, boy = ilgili duvar uzunluğu).\n\nKurallar:\n1. boy uzun ölçü, en kısa ölçüdür.\n2. \"Top\" veya \"Toplam\" yazan ölçü toplam uzunluktur. Ek yeri çizgisiyle ayrılıp ayrıca yazılan uç bölümler (örn. 29 ve 315) aynı parçanın bölümleridir: boy = bölümlerin toplamı, ek = soldaki bölümün uzunluğu (mm, metin, örn. \"290\"); birden fazla ek varsa noktalı virgülle. Toplam mı bölüm mü olduğundan emin değilsen belirsiz alanına yaz ve soru sor.\n3. Dalgalı çizgi, ön alın (ön detay) yapılacak kenardır. Her \"tezgah\" parçası için \"alin\":[ön,sol yan,sağ yan,karşı uzun kenar] ver; dalgalı çizgi hangi kenardaysa true. Ön, kullanıcıya bakan uzun kenardır. Dördüncü eleman yalnız ADA tezgahta (dört tarafı serbest, dört kenarı da dalgalı) true olur; ada tezgahta tezgah arası yoktur. Standart tezgahta arka kenar duvar veya tezgah arası tarafıdır, ön alın yapılmaz. Dalgalı çizgi hiç yoksa [true,false,false,false] ver.\n4. Evye, ocak, priz ve delik ölçüleri parça DEĞİLDİR; yalnız \"sayilar\" listesine yaz.\n5. Her tezgah arası parçası, tezgahın arkasında durduğu için boyu yaklaşık aynı olan tezgah parçasıyla eşleşir; ölçüleri okurken bu eşleşmeyi kullan: arada boyu yazmıyorsa veya silikse eşleşen tezgahın boyunu yaz, farklı okuduysan belirsiz alanına ekle. Bir panelin yüksekliği (en) yazmıyorsa 0 bırak (uygulama diğer panelden tamamlar).\n6. Boru kapama: tip \"boru\", boy yazmıyorsa 0, en = genişlikleri noktalı virgülle yazılmış METİN (örn. \"80; 90; 80\"), adet 1. Birden fazla ayrı boru kapama varsa her biri ayrı parça.\n7. Krokide plaka (taş levha) ölçüsü yazıyorsa \"plaka\":{\"boy\":3200,\"en\":1600} ekle, yazmıyorsa bu alanı hiç ekleme.\n8. Her parça için fotoğraftaki yaklaşık MERKEZ konumunu \"konum\":[x,y] olarak ver (soldan ve yukarıdan 0 ile 1 arası oran). Okuyamadığın veya tahmin etmen gereken ölçüye 0 yaz, uydurma.\n\nÇıktı: SADECE şu biçimde JSON ver, başka metin yazma:\n{\"parcalar\":[{\"tip\":\"tezgah\",\"boy\":0,\"en\":0,\"adet\":1,\"ek\":\"\",\"alin\":[true,false,false,false],\"emin\":true,\"konum\":[0.5,0.5]}],\"kenarlar\":[0],\"sayilar\":[0],\"plaka\":{\"boy\":0,\"en\":0},\"belirsiz\":[{\"parca\":0,\"alan\":\"boy\",\"deger\":0,\"x\":0.5,\"y\":0.5,\"neden\":\"\"}],\"sorular\":[{\"soru\":\"\",\"secenekler\":[\"\",\"\"]}]}\n\"sayilar\": krokide yazan BÜTÜN sayılar (mm). \"belirsiz\": emin olmadığın HER rakam için bir kayıt (parca = parcalar dizisindeki sıra, 0'dan başlar; alan = boy veya en; deger = okuduğun; x ve y = rakamın fotoğraftaki yaklaşık konumu, soldan ve yukarıdan 0 ile 1 arası oran; neden = kısa). \"sorular\": kroki yorumunda karar veremediğin konular için en fazla 4 kısa, seçenekli soru (gereksiz soru sorma). Cevaplamadan önce krokiyi ikinci kez tara: atlanan parça veya yanlış okunan rakam var mı kontrol et.";
 let okuyor=false;
 async function oku(e){
   const f=e.target.files[0];e.target.value='';if(!f||okuyor)return;
-  const bil=t=>$('fmsg').textContent=t,key=$('anahtar').value.trim();okuyor=true;
+  const bil=t=>$('fmsg').textContent=t;okuyor=true;
   try{
     const im=await createImageBitmap(f),o=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const k=document.createElement('canvas'),ko=Math.min(1,1000/Math.max(c.width,c.height));k.width=c.width*ko;k.height=c.height*ko;k.getContext('2d').drawImage(c,0,0,k.width,k.height);goster(k.toDataURL('image/jpeg',.7));
-    const gk=$('gkey').value.trim(),yn=document.querySelector('[name=yn]:checked')?.value||'uyg';
-    if(yn==='uyg'){bil('Fotoğraf eklendi. Claude’a gönderiliyor…');$('gonder').click();return;}
-    if(yn==='gemini'&&!gk){bil('Fotoğraf eklendi. Önce Gemini anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
-    if(yn==='api'&&!key){bil('Fotoğraf eklendi. Önce Claude API anahtarını girin.');return;}
-    const b64=c.toDataURL('image/jpeg',.92).split(',')[1],oku1=()=>yn==='gemini'?gemOku(b64,gk,bil):claudeApi(b64,key,bil);
-    bil('Kroki okunuyor…');let d=await oku1();if(!d)return;
-    if($('cift').checked){bil('Kroki ikinci kez okunuyor (doğrulama)…');const d2=await oku1();if(d2)d=birlestir(d,d2);}
+    const gk=$('gkey').value.trim();
+    if(!gk){bil('Fotoğraf eklendi. Önce yukarıya Gemini anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
+    const b64=c.toDataURL('image/jpeg',.92).split(',')[1];
+    bil('Kroki okunuyor (Gemini)…');const d=await gemOku(b64,gk,bil);if(!d)return;
     d.__foto=true;load(d);$('paylas').hidden=true;$('fis').hidden=true;okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');
   }catch(err){bil('Kroki okunamadı. İnterneti kontrol edip tekrar deneyin.');}
   finally{okuyor=false;}
@@ -482,16 +485,18 @@ const renk=n=>`hsl(${(n*47)%360},62%,78%)`;
 function ciz2(){
   const {plates,t,PW,PH,mtul,uyari,fiyat}=last,dolu=plates.filter(p=>p.put.length),used=dolu.reduce((s,p)=>s+p.put.reduce((a,q)=>a+q.w*q.h/100,0),0),fire=dolu.length?100*(1-used/(dolu.length*PW*PH)):0;
   let ozet=`${dolu.length} plaka (${$('W').value}×${$('H').value}), fire %${fmt(fire)}`;if(fiyat)ozet+=`, taş ${Math.round(dolu.length*fiyat)} TL`;last.ozet=ozet;
-  let html=`<h2>${ozet}</h2><p><b>${mtul}</b></p>${uyari}<p class="note">Parçayı sürükleyip taşıyın; dokunursanız döner.</p><p id="pbil" style="font-weight:600"></p>`;
+  let html=`<div class="g" style="margin:6px 0"><button data-p="T" class="${last.mod==='T'?'act':''}">Damar takipli · ${last.sayi.T} plaka</button><button data-p="N" class="${last.mod==='N'?'act':''}">Takipsiz · ${last.sayi.N} plaka</button></div><h2>${ozet}</h2><p><b>${mtul}</b></p>${uyari}<p class="note">Parçayı sürükleyip taşıyın; dokunursanız döner.</p><p id="pbil" style="font-weight:600"></p>`;
   plates.forEach((pl,i)=>{
     let g='',li='';
     pl.put.forEach((p,j)=>{const x=p.x+t,y=p.y+t;
       g+=`<g data-i="${j}" style="cursor:move"><rect x="${x}" y="${p.dh<10?y-(10-p.dh)/2:y}" width="${p.dw}" height="${Math.max(p.dh,10)}" fill="transparent"/><rect x="${x}" y="${y}" width="${p.dw}" height="${p.dh}" fill="${renk(p.no)}" stroke="#2a1216" stroke-width=".4"/><text x="${x+p.dw/2}" y="${y+p.dh/2}" fill="#2a1216" stroke="#fff" stroke-width=".7" paint-order="stroke" font-weight="600" font-size="${Math.max(4.5,Math.min(9,p.dh*.8,p.dw*.2))}" text-anchor="middle" dominant-baseline="central">${p.no}: ${fmt(p.w)}×${fmt(p.h)}</text></g>`;
-      li+=`<div><span style="display:inline-block;width:12px;height:12px;background:${renk(p.no)};border:1px solid #2a1216;margin-right:6px"></span>${p.no}. ${p.n}: ${fmt(p.w)} × ${fmt(p.h)}</div>`;});
-    html+=`<h2>Plaka ${i+1}</h2><svg data-pl="${i}" viewBox="-1 -1 ${PW+2} ${PH+2}" style="overflow:visible"><rect width="${PW}" height="${PH}" fill="var(--card)" stroke="var(--ink)" stroke-width=".8"/>${g}</svg>${li}`;
+      li+=`<div><span style="display:inline-block;width:12px;height:12px;background:${renk(p.no)};border:1px solid #2a1216;margin-right:6px"></span>${p.no}. ${p.et?p.et+' · ':''}${p.n}: ${fmt(p.w)} × ${fmt(p.h)}</div>`;});
+    html+=`<h2>Plaka ${i+1} <span class="note">— ${$('W').value} × ${$('H').value} mm</span></h2><svg data-pl="${i}" viewBox="-9 -9 ${PW+11} ${PH+11}" style="overflow:visible"><text x="${PW/2}" y="-3" font-size="6.5" text-anchor="middle" fill="var(--soft)">${$('W').value} mm</text><text transform="translate(-3 ${PH/2}) rotate(-90)" font-size="6.5" text-anchor="middle" fill="var(--soft)">${$('H').value} mm</text><rect width="${PW}" height="${PH}" fill="var(--card)" stroke="var(--ink)" stroke-width=".8"/>${g}</svg>${li}`;
   });
   $('out').innerHTML=html+'<button id="bos">Boş plaka ekle</button>';
   $('bos').onclick=()=>{last.plates.push({put:[]});ciz2()};
+  document.querySelectorAll('[data-bol]').forEach(b=>b.onclick=()=>bolSatir(+b.dataset.bol));
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('takip').checked=b.dataset.p==='T';kurPlan(planlar[b.dataset.p])});
   document.querySelectorAll('svg[data-pl] g').forEach(surukle);
 }
 function sigar(pi,p,x,y,dw,dh){
@@ -536,19 +541,19 @@ const nav=document.createElement('nav');
 adlar.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>git(i);nav.append(b)});
 document.body.append(nav);
 function git(i){bol.forEach((s,j)=>{s.hidden=i!==j;const b=nav.children[j];b.style.background=i===j?'var(--acc)':'';b.style.color=i===j?'var(--on)':''});scrollTo(0,0);}
-bol[2].insertAdjacentHTML('afterbegin','<div id="kwrap" hidden style="position:relative;display:inline-block;max-width:100%"><img id="kprev" alt="Kroki" hidden style="max-width:100%;display:block"><span id="kmark"></span></div>');
-bol[2].insertAdjacentHTML('beforeend','<label id="konl" hidden style="display:block;margin:12px 0;color:var(--ink)"><input type="checkbox" id="konay"> Her ölçüyü krokiyle karşılaştırdım</label><button class="go" id="devam">Devam: kesim planı</button>');
+bol[2].insertAdjacentHTML('afterbegin','<div id="fotokap" hidden><div id="kwrap" style="position:relative;display:inline-block;max-width:100%"><img id="kprev" alt="Kroki" style="max-height:30vh;max-width:100%;display:block;width:auto"><span id="kmark"></span><span class="rz"></span></div><div class="note">Fotoğrafa dokunun: tam ekran inceleme ve düzeltme</div></div>');
+bol[2].insertAdjacentHTML('beforeend','<label id="konl" hidden style="display:block;margin:14px 0;padding:12px;border:3px solid #e11d48;border-radius:8px;color:#e11d48;font-size:20px;font-weight:700"><input type="checkbox" id="konay" style="width:26px;height:26px;vertical-align:middle"> ★ Her ölçüyü krokiyle karşılaştırdım (ZORUNLU)</label><button class="go" id="devam">Devam: kesim planı</button>');
 $('devam').onclick=()=>git(3);
 function isaretle(){
   const es=eslesme(),rows=[...document.querySelectorAll('.row')],araEn=rows.some(d=>d.querySelector('select').value==='ara'&&num(d.querySelectorAll('input')[1].value)>0);
   rows.forEach((d,ri)=>{const i=d.querySelectorAll('input'),tip=d.querySelector('select').value,boy=num(i[0].value),en=num(i[1].value);
     i[0].classList.toggle('eksik',!boy&&!(tip==='diger'&&en>0&&en<=150)&&!(tip==='boru'&&araEn)&&!(tip==='ara'&&es[ri]!==undefined));
-    i[1].classList.toggle('eksik',!en&&!(tip==='ara'&&araEn));});eslesGoster();
+    i[1].classList.toggle('eksik',!en&&!(tip==='ara'&&araEn));});eslesGoster();rozetYenile();
 }
 function okundu(){$('konl').hidden=false;$('konay').checked=false;isaretle();git(2);}
 $('list').addEventListener('input',()=>{isaretle();$('konay').checked=false});
 const asil=$('hesap').onclick;
-$('hesap').onclick=()=>{if(!$('konl').hidden&&!$('konay').checked){$('out').textContent='Önce Parçalar sekmesinde ölçüleri krokiyle karşılaştırıp onaylayın.';return;}
+$('hesap').onclick=()=>{if(!$('konl').hidden&&!$('konay').checked){$('out').textContent='★ Önce Parçalar sekmesindeki KIRMIZI onay kutusunu işaretleyin.';git(2);setTimeout(()=>$('konl').scrollIntoView({block:'center'}),100);return;}
   const boylar=[...document.querySelectorAll('.row')].map(d=>num(d.querySelectorAll('input')[0].value)).filter(v=>v>0);
   if(boylar.length&&Math.max(...boylar)<800&&!$('hesap').dataset.cmok){
     $('out').innerHTML='<p><b>Ölçüler çok küçük görünüyor.</b> En uzun parça '+fmt(Math.max(...boylar))+' mm. cm olarak mı yazdınız?</p><button id="x10" class="go">Hepsini ×10 yap (cm → mm) ve planla</button><button id="devam2">Böyle devam et</button>';
@@ -667,7 +672,7 @@ async function pdfOlustur(){
   for(const p of hepsi){
     if(y>Hh-90){await bitir();yeni('KESİM LİSTESİ (devam)');}
     g.fillStyle=renk(p.no);g.fillRect(50,y-4,40,40);g.strokeStyle=I;g.lineWidth=1;g.strokeRect(50,y-4,40,40);g.fillStyle=I;g.font='30px sans-serif';
-    g.fillText(String(p.no),110,y+16);g.fillText(p.n,210,y+16,470);g.fillText(`${fmt(p.w)} × ${fmt(p.h)}`,700,y+16);g.fillText(String(p.pl),1050,y+16);
+    g.fillText(String(p.no),110,y+16);g.fillText((p.et?p.et+' · ':'')+p.n,210,y+16,470);g.fillText(`${fmt(p.w)} × ${fmt(p.h)}`,700,y+16);g.fillText(String(p.pl),1050,y+16);
     g.strokeStyle='#e3cfd2';g.beginPath();g.moveTo(50,y+46);g.lineTo(W-50,y+46);g.stroke();y+=54;
   }
   await bitir();
@@ -677,7 +682,7 @@ async function pdfOlustur(){
     for(const p of dolu[i].put){const px=50+(t+p.x)*sc,py=y+(t+p.y)*sc,pw=p.dw*sc,pH=p.dh*sc;g.fillStyle=renk(p.no);g.fillRect(px,py,pw,pH);g.strokeStyle=I;g.lineWidth=1.5;g.strokeRect(px,py,pw,pH);
       g.fillStyle=I;g.textAlign='center';g.textBaseline='middle';g.font=`600 ${Math.max(13,Math.min(34,pH*.55,pw*.1))}px sans-serif`;g.fillText(`${p.no}: ${fmt(p.w)}×${fmt(p.h)}`,px+pw/2,py+pH/2,pw-6);}
     g.textAlign='left';y+=ph+50;g.font='30px sans-serif';
-    for(const p of dolu[i].put){if(y>Hh-70)break;g.fillStyle=renk(p.no);g.fillRect(50,y-4,34,34);g.strokeStyle=I;g.strokeRect(50,y-4,34,34);g.fillStyle=I;g.fillText(`${p.no}. ${p.n}: ${fmt(p.w)} × ${fmt(p.h)} mm`,100,y+14);y+=46;}
+    for(const p of dolu[i].put){if(y>Hh-70)break;g.fillStyle=renk(p.no);g.fillRect(50,y-4,34,34);g.strokeStyle=I;g.strokeRect(50,y-4,34,34);g.fillStyle=I;g.fillText(`${p.no}. ${p.et?p.et+' · ':''}${p.n}: ${fmt(p.w)} × ${fmt(p.h)} mm`,100,y+14);y+=46;}
     await bitir();
   }
   return jpegPdf(sayfalar);
@@ -692,7 +697,8 @@ $('pdf').onclick=async()=>{
 };
 document.body.insertAdjacentHTML('beforeend',`<div id="sh" hidden style="position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 30px">
 <div style="font-weight:700;color:var(--acc);letter-spacing:.1em">LEVORSTONE · ÖLÇÜ DOĞRULAMA</div><div id="shb" class="note"></div>
-<div id="shf" style="position:relative;display:inline-block;max-width:100%;margin:8px 0"><img id="shi" alt="Kroki" style="max-width:100%;display:block"><span id="shm"></span></div>
+<div id="shf" style="position:relative;display:inline-block;max-width:100%;margin:8px 0"><img id="shi" alt="Kroki" style="max-width:100%;max-height:38vh;display:block"><span id="shm"></span><span class="rz"></span></div>
+<select id="shtip" hidden aria-label="Parça türü"></select>
 <p id="shs" style="font-size:19px;font-weight:600;margin:8px 0"></p>
 <input id="shv" inputmode="decimal" style="font-size:24px;margin-bottom:8px">
 <div id="shalin" hidden style="margin:6px 0;font-size:20px"><label style="color:var(--ink)"><input type="checkbox" id="sa1"> Ön</label> <label style="color:var(--ink)"><input type="checkbox" id="sa2"> Sol yan</label> <label style="color:var(--ink)"><input type="checkbox" id="sa3"> Sağ yan</label> <input type="checkbox" id="sa4" hidden><br><label style="color:var(--ink)"><input type="checkbox" id="sa5"> Ada tezgah: dört kenar ön detay</label></div><div id="shopt" hidden class="g" style="grid-template-columns:1fr;margin-bottom:8px"></div>
@@ -707,6 +713,7 @@ function sihirbazBaslat(d,bos){
     ['boy','en'].forEach((alan,j)=>{const b=bel.find(x=>+x.parca===i&&x.alan===alan),bosmu=inp[j].classList.contains('eksik'),sup=inp[j].classList.contains('supheli');
       if(bosmu||b||sup)kuyruk.push({tur:'alan',i,j,alan,inp:inp[j],tip,deger:inp[j].value,b,bosmu});});});
   if(d&&d.__foto)rows.forEach((r,i)=>{if(r.querySelector('select').value==='tezgah')kuyruk.push({tur:'alin',i,row:r})});
+  {const e2=eslesme();if(rows.some(r=>r.querySelector('select').value==='tezgah'))rows.forEach((r,i)=>{if(r.querySelector('select').value==='ara'&&e2[i]===undefined&&r.dataset.es!=='yok')kuyruk.push({tur:'esle',i,row:r})});}
   (bos||[]).forEach(v=>kuyruk.push({tur:'atlanan',deger:v}));
   ((d&&d.sorular)||[]).filter(x=>x&&x.soru).forEach(q=>kuyruk.push({tur:'soru',q}));
   if(d&&d.plaka&&num(d.plaka.boy)>0&&num(d.plaka.en)>0&&(num(d.plaka.boy)!==num($('W').value)||num(d.plaka.en)!==num($('H').value)))kuyruk.unshift({tur:'plaka',b:num(d.plaka.boy),e:num(d.plaka.en)});
@@ -715,12 +722,19 @@ function sihirbazBaslat(d,bos){
    rows.forEach((r,i)=>{if(es[i]!==undefined){const a=num(r.querySelectorAll('input')[0].value);if(a>0&&a!==tb(es[i])&&!kuyruk.some(q=>q.tur==='alan'&&q.i===i&&q.alan==='boy'))kuyruk.push({tur:'alan',i,j:0,alan:'boy',inp:r.querySelectorAll('input')[0],tip:'ara',deger:r.querySelectorAll('input')[0].value,b:{neden:'tezgahla eşleşti ama boy farklı'},oner:tb(es[i])})}});}
   fotoIsaret(bel.filter(b=>typeof b.x==='number'));
   if(!kuyruk.length){$('konay').checked=false;return;}
-  $('sh').hidden=false;$('shi').hidden=!foto;if(foto)$('shi').src=foto;sihirGoster();
+  $('sh').hidden=false;$('shf').hidden=!foto;$('shi').hidden=!foto;if(foto)$('shi').src=foto;sihirGoster();
 }
+const satirDe=q=>q.row||(q.inp&&q.inp.closest('.row'));
 function sihirGoster(){
-  isaretle();while(kk<kuyruk.length){const z=kuyruk[kk];if(z.tur==='alan'&&z.bosmu&&!z.b&&!z.inp.classList.contains('eksik')&&!z.inp.classList.contains('supheli'))kk++;else break;}
+  isaretle();while(kk<kuyruk.length){const z=kuyruk[kk],r=satirDe(z),tp=r&&r.querySelector('select').value;
+    if(z.tur==='alan'&&z.bosmu&&!z.b&&!z.inp.classList.contains('eksik')&&!z.inp.classList.contains('supheli'))kk++;
+    else if(z.tur==='alin'&&tp!=='tezgah')kk++;
+    else if(z.tur==='esle'&&tp!=='ara')kk++;
+    else break;}
   if(kk>=kuyruk.length)return sihirBitir();
   const q=kuyruk[kk],n=kuyruk.length;$('shb').textContent=`${kk+1} / ${n}`;$('shm').replaceChildren();
+  {const r=satirDe(q);if(r){parcaSec(r.dataset.id);$('shtip').hidden=false;$('shtip').innerHTML=Object.entries(TIPAD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('shtip').value=r.querySelector('select').value;
+    $('shtip').onchange=()=>{const sel=r.querySelector('select');sel.value=$('shtip').value;sel.onchange&&sel.onchange();isaretle();kuyruk.forEach(z=>{if(satirDe(z)===r)z.tip=$('shtip').value});sihirGoster()};}else{secili=null;rozetYenile();$('shtip').hidden=true;}}
   $('shv').hidden=q.tur!=='alan';$('shalin').hidden=true;$('shopt').hidden=true;$('shok').hidden=false;$('shatla').hidden=false;$('shv').style.borderColor='';
   if(q.tur==='alan'){
     $('shs').innerHTML=`Parça ${q.i+1} (${TIPAD[q.tip]||q.tip}) — <span style="color:#e11d48">${q.alan==='boy'?'BOY':'EN'}</span> ölçüsünü doğrulayın.<br><span class="note">${q.bosmu&&!num(q.deger)?'Okunamadı, krokiye bakıp yazın.':'Okunan: '+q.deger+' mm'+(q.b&&q.b.neden?' ('+q.b.neden+')':'')+'. Yanlışsa düzeltin.'}</span>`;
@@ -731,6 +745,11 @@ function sihirGoster(){
   }else if(q.tur==='alin'){
     const i=q.row.querySelectorAll('input');$('shs').innerHTML=`Parça ${q.i+1} (Tezgah ${i[0].value||'?'} × ${i[1].value||'?'}): <b>ön alın</b> hangi kenarlara yapılacak?<br><span class="note">Krokideki dalgalı çizgilere göre işaretlendi, kontrol edin.</span>`;
     $('sa1').checked=q.row.querySelector('.af').checked;$('sa2').checked=q.row.querySelector('.as').checked;$('sa3').checked=q.row.querySelector('.ag').checked;$('sa4').checked=q.row.querySelector('.ab').checked;$('sa5').checked=$('sa1').checked&&$('sa2').checked&&$('sa3').checked&&$('sa4').checked;$('sa5').onchange=()=>{['sa1','sa2','sa3','sa4'].forEach(i=>$(i).checked=$('sa5').checked)};$('shalin').hidden=false;$('shok').textContent='Tamam';$('shatla').textContent='Değiştirmeden geç';
+  }else if(q.tur==='esle'){
+    const R=[...document.querySelectorAll('.row')],ab=q.row.querySelectorAll('input');
+    $('shs').innerHTML=`Parça ${q.i+1} (Tezgah arası ${ab[0].value||'?'} × ${ab[1].value||'?'}) hangi tezgahın arkasında?<br><span class="note">Otomatik eşleşme bulunamadı. İsterseniz seçin, zorunlu değil.</span>`;
+    $('shok').hidden=true;$('shatla').textContent='Şimdilik atla';$('shopt').hidden=false;
+    $('shopt').replaceChildren(...R.filter(r=>r.querySelector('select').value==='tezgah').map(r=>{const b=document.createElement('button'),n=r.querySelectorAll('input');b.textContent=`${R.indexOf(r)+1}. satır — Tezgah ${n[0].value} × ${n[1].value}`;b.onclick=()=>{q.row.dataset.es=r.dataset.id;isaretle();kk++;sihirGoster()};return b}),(()=>{const b=document.createElement('button');b.textContent='Eşleşmesin';b.onclick=()=>{q.row.dataset.es='yok';isaretle();kk++;sihirGoster()};return b})());
   }else if(q.tur==='plaka'){
     $('shs').innerHTML=`Krokide plaka ölçüsü <b>${q.b} × ${q.e} mm</b> yazıyor.<br><span class="note">Şu an ayarlı: ${$('W').value} × ${$('H').value} mm. Bu işte krokideki kullanılsın mı?</span>`;$('shok').textContent='Evet, krokideki';$('shatla').textContent='Hayır, değiştirme';
   }else if(q.tur==='soru'){
@@ -749,10 +768,10 @@ $('shok').onclick=()=>{const q=kuyruk[kk];
 $('shatla').onclick=()=>{if(kuyruk[kk].tur==='alan')cozulmedi++;kk++;sihirGoster();};
 $('shkapat').onclick=()=>{cozulmedi+=kuyruk.length-kk;kk=kuyruk.length;sihirBitir();};
 function sihirBitir(){
-  $('sh').hidden=true;isaretle();const kalan=document.querySelectorAll('.row input.eksik,.row input.supheli').length;
+  $('sh').hidden=true;secili=null;rozetYenile();isaretle();const kalan=document.querySelectorAll('.row input.eksik,.row input.supheli').length;
   $('konay').checked=kalan===0;
   $('uyar').textContent=kalan===0?'Tüm ölçüler doğrulandı ve onaylandı.':`${kalan} ölçü hâlâ eksik veya şüpheli (kırmızı ve turuncu kutular). Doldurmadan plan çıkarılamaz.`;
-  scrollTo(0,0);
+  scrollTo(0,0);if(foto)setTimeout(reviewAc,150);
 }
 const denetle0=denetle;
 denetle=function(d){denetle0(d);const kul=[...document.querySelectorAll('.row input'),...$('kenar').value.split(/[;\s]+/).map(v=>({value:v}))].map(x=>num(x.value));sihirbazBaslat(d,[...new Set((d.sayilar||[]).map(num))].filter(v=>v>0&&!kul.some(k=>Math.abs(k-v)<.6)));};
@@ -778,20 +797,88 @@ ids.push('notlar');
   const wl=$('W').closest('label'),hl=$('H').closest('label'),dv=document.createElement('div');dv.id='plakasatir';dv.style.cssText='margin:10px 0;padding:10px;border:2px solid var(--acc);border-radius:8px';
   dv.innerHTML='<b>Plaka ölçüsü (mm)</b> <span class="note">— bu işte kullanılacak taş levha</span><div class="g" id="pg" style="margin-top:6px"></div>';
   $('ayarlar').before(dv);$('pg').append(wl,hl);wl.firstChild.textContent='Plaka boyu';hl.firstChild.textContent='Plaka eni';
-  const dl=$('damar').closest('label'),tl=$('takip').closest('label');dl.style.display=tl.style.display='block';dl.style.margin=tl.style.margin='8px 0 0';dl.style.color=tl.style.color='var(--ink)';dv.append(dl,tl);
+  const dl=$('damar').closest('label'),tl=$('takip').closest('label');dl.style.display=tl.style.display='block';dl.style.margin=tl.style.margin='8px 0 0';dl.style.color=tl.style.color='var(--ink)';dv.append(dl,tl);tl.hidden=true;
+}
+function bolSatir(ri){
+  const d=document.querySelectorAll('.row')[ri];if(!d)return;
+  const toplam=num(d.querySelectorAll('input')[0].value),kul=num($('W').value)-2*num($('trim').value),n=Math.max(2,Math.ceil(toplam/kul)),kes=[];
+  for(let k=1;k<n;k++)kes.push(Math.round(toplam*k/n));
+  d.querySelectorAll('input')[3].value=kes.join('; ');isaretle();$('hesap').onclick();
 }
 function eslesme(){
-  const tz=[...document.querySelectorAll('.row')].map((d,i)=>({i,t:d.querySelector('select').value,w:num(d.querySelectorAll('input')[0].value)})),T=tz.filter(x=>x.t==='tezgah'&&x.w>0),m={};
-  tz.filter(x=>x.t==='ara').forEach(a=>{let best=null,dd=1e9;T.forEach(t=>{const u=Math.abs(t.w-a.w);if(u<dd){dd=u;best=t}});if(!best)return;
+  const R=[...document.querySelectorAll('.row')],tz=R.map((d,i)=>({i,d,t:d.querySelector('select').value,w:num(d.querySelectorAll('input')[0].value)})),T=tz.filter(x=>x.t==='tezgah'&&x.w>0),m={};
+  tz.filter(x=>x.t==='ara').forEach(a=>{const v=a.d.dataset.es;
+    if(v==='yok')return;
+    if(v){const h=T.find(t=>t.d.dataset.id===v);if(h){m[a.i]=h.i;return}}
+    let best=null,dd=1e9;T.forEach(t=>{const u=Math.abs(t.w-a.w);if(u<dd){dd=u;best=t}});if(!best)return;
     if(a.w>0){if(dd<=Math.max(60,best.w*.03))m[a.i]=best.i}else if(T.length===1)m[a.i]=best.i;});
   return m;
 }
 function eslesGoster(){
-  const rows=[...document.querySelectorAll('.row')],m=eslesme(),var_=rows.some(d=>d.querySelector('select').value==='tezgah');
-  rows.forEach((d,i)=>{const e=d.querySelector('.es');if(!e)return;
-    if(d.querySelector('select').value!=='ara'||!var_){e.textContent='';return;}
-    if(m[i]===undefined){e.textContent='⚠ Eşleşen tezgah bulunamadı';return;}
-    const tb=num(rows[m[i]].querySelectorAll('input')[0].value),ab=num(d.querySelectorAll('input')[0].value);
-    e.textContent=`↔ ${m[i]+1}. satırdaki tezgahla eşleşti (${fmt(tb)})`+(!ab?' — boy tezgahtan alınacak':ab!==tb?` — boy ${fmt(Math.abs(ab-tb))} mm farklı`:'');});
+  const rows=[...document.querySelectorAll('.row')],m=eslesme(),tez=rows.filter(d=>d.querySelector('select').value==='tezgah');
+  rows.forEach((d,i)=>{const e=d.querySelector('.es'),sl=d.querySelector('.esn');if(!e)return;
+    const tip=d.querySelector('select').value,ek=(d.querySelectorAll('input')[3].value||'').trim();let txt=ek?`✂ ek yeri: ${ek} mm   `:'';
+    if(tip==='ara'&&tez.length){
+      if(d.dataset.es==='yok')txt+='Tezgahla eşleşmeyecek';
+      else if(m[i]===undefined)txt+='⚠ Eşleşen tezgah bulunamadı (isterseniz aşağıdan seçin)';
+      else{const tb=num(rows[m[i]].querySelectorAll('input')[0].value),ab=num(d.querySelectorAll('input')[0].value);
+        txt+=`↔ ${m[i]+1}. satırdaki tezgahla eşleşti (${fmt(tb)})`+(!ab?' — boy tezgahtan alınacak':ab!==tb?` — boy ${fmt(Math.abs(ab-tb))} mm farklı`:'');}
+      const opts='<option value="">Otomatik eşleştir</option>'+tez.map(t=>{const ii=rows.indexOf(t);return `<option value="${t.dataset.id}">${ii+1}. satır — Tezgah ${fmt(num(t.querySelectorAll('input')[0].value))}</option>`}).join('')+'<option value="yok">Eşleşmesin</option>';
+      if(sl.dataset.o!==opts){sl.innerHTML=opts;sl.dataset.o=opts}sl.value=d.dataset.es||'';sl.hidden=false;
+      sl.onchange=()=>{d.dataset.es=sl.value;isaretle()};
+    }else{if(sl)sl.hidden=true;}
+    e.textContent=txt;});
+  rows.forEach((d,i)=>{const p=d.querySelector('.pn');if(p){p.textContent=i+1;p.style.background=`hsl(${((i+1)*47)%360},62%,40%)`}});
 }
+
+function rozetYenile(){
+  const R=[...document.querySelectorAll('.row')];
+  document.querySelectorAll('.rz').forEach(c=>{c.replaceChildren();R.forEach((d,i)=>{const k=konum[d.dataset.id];if(!k)return;const b=document.createElement('b');b.className='rzb'+(d.dataset.id===secili?' sel':'');b.textContent=i+1;b.style.left=k.x*100+'%';b.style.top=k.y*100+'%';b.style.background=`hsl(${((i+1)*47)%360},62%,40%)`;b.onclick=ev=>{ev.stopPropagation();parcaSec(d.dataset.id,true)};c.append(b)})});
+  R.forEach(d=>d.classList.toggle('sel',d.dataset.id===secili));
+}
+function parcaSec(id,kaydir,degistir){
+  secili=degistir&&secili===id?null:id;rozetYenile();
+  if(kaydir&&secili&&$('rv').hidden&&$('sh').hidden){const d=document.querySelector(`.row[data-id="${secili}"]`);d&&d.scrollIntoView({block:'center',behavior:'smooth'});}
+  if(!$('rv').hidden)rvDuzenle();
+}
+{const hh=()=>document.documentElement.style.setProperty('--hh',($('marka').offsetHeight)+'px');hh();addEventListener('resize',hh);}
+document.body.insertAdjacentHTML('beforeend',`<div id="rv" hidden style="position:fixed;inset:0;z-index:45;background:var(--bg);color:var(--ink);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 30px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:var(--acc);letter-spacing:.1em">PARÇA İNCELEME</b><button id="rvk" style="width:auto;padding:8px 18px">Bitti</button></div>
+<p class="note" id="rvn">Numaralara dokunun, o parça sarı olur. Yanlış türü veya ölçüyü aşağıdan düzeltin.</p>
+<div id="rvf" style="position:relative;display:inline-block;max-width:100%"><img id="rvi" alt="Kroki" style="max-width:100%;display:block"><span class="rz"></span></div>
+<div id="rvc" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+<div id="rve" style="border:2px solid var(--acc);border-radius:8px;padding:10px"></div></div>`);
+let rvyer=false;
+function reviewAc(){
+  if(!foto)return;$('rvi').src=foto;$('rv').hidden=false;rvyer=false;
+  if(!secili||!document.querySelector(`.row[data-id="${secili}"]`)){const r=document.querySelector('.row');secili=r?r.dataset.id:null}
+  rozetYenile();rvListe();rvDuzenle();
+}
+function rvListe(){
+  const R=[...document.querySelectorAll('.row')];
+  $('rvc').replaceChildren(...R.map((d,i)=>{const b=document.createElement('button');b.textContent=i+1;b.style.cssText=`width:44px;padding:8px 0;font-weight:700;color:#fff;background:hsl(${((i+1)*47)%360},62%,40%);${d.dataset.id===secili?'outline:3px solid #facc15;':''}`;b.onclick=()=>parcaSec(d.dataset.id);return b}),(()=>{const b=document.createElement('button');b.textContent='＋ Parça ekle';b.style.width='auto';b.onclick=()=>{addRow({tip:'tezgah'});isaretle();const R2=document.querySelectorAll('.row'),n=R2[R2.length-1];secili=n.dataset.id;rvyer=true;rozetYenile();rvDuzenle()};return b})());
+}
+function rvDuzenle(){
+  rvListe();const d=document.querySelector(`.row[data-id="${secili}"]`),e=$('rve');
+  if(!d){e.innerHTML='Bir parça seçin.';return}
+  const R=[...document.querySelectorAll('.row')],i=R.indexOf(d),inp=d.querySelectorAll('input'),sel=d.querySelector('select');
+  e.innerHTML=`<b>Parça ${i+1}</b> <span class="note">${konum[secili]?'Fotoğraftaki yeri işaretli':'Fotoğrafta yeri yok'}</span>
+  <select id="rvt" style="margin:6px 0">${Object.entries(TIPAD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+  <div class="g" style="grid-template-columns:1fr 1fr 1fr"><label>Boy<input id="rvb" inputmode="decimal"></label><label>En<input id="rvn2" inputmode="${sel.value==='boru'?'text':'decimal'}"></label><label>Adet<input id="rva" inputmode="numeric"></label></div>
+  <label style="display:block;margin-top:6px">Etiket / not<input id="rvet"></label>
+  <div class="g" style="margin-top:8px"><button id="rvy">📍 Fotoğrafta yerini işaretle</button><button id="rvs">🗑 Parçayı sil</button></div>`;
+  $('rvt').value=sel.value;$('rvb').value=inp[0].value;$('rvn2').value=inp[1].value;$('rva').value=inp[2].value;$('rvet').value=d.querySelector('.et').value;
+  $('rvt').onchange=()=>{sel.value=$('rvt').value;sel.onchange&&sel.onchange();isaretle();rvDuzenle()};
+  $('rvb').oninput=()=>{inp[0].value=$('rvb').value;isaretle()};$('rvn2').oninput=()=>{inp[1].value=$('rvn2').value;isaretle()};$('rva').oninput=()=>{inp[2].value=$('rva').value;isaretle()};
+  $('rvet').oninput=()=>{d.querySelector('.et').value=$('rvet').value};
+  $('rvy').onclick=()=>{rvyer=true;$('rvn').textContent='Şimdi fotoğrafta bu parçanın üstüne dokunun.';$('rvn').style.color='#e11d48'};
+  $('rvs').onclick=()=>{const b=$('rvs');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Silmek için tekrar dokunun';setTimeout(()=>{delete b.dataset.ok;b.textContent='🗑 Parçayı sil'},3000);return}d.remove();secili=null;isaretle();const r=document.querySelector('.row');secili=r?r.dataset.id:null;rozetYenile();rvDuzenle()};
+}
+$('rvf').addEventListener('click',ev=>{
+  if(!rvyer||ev.target.classList.contains('rzb'))return;
+  const r=$('rvi').getBoundingClientRect();konum[secili]={x:Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height))};
+  rvyer=false;$('rvn').textContent='Numaralara dokunun, o parça sarı olur. Yanlış türü veya ölçüyü aşağıdan düzeltin.';$('rvn').style.color='';rozetYenile();rvDuzenle();
+});
+$('rvk').onclick=()=>{$('rv').hidden=true;isaretle();rozetYenile();scrollTo(0,0)};
+$('kprev').onclick=reviewAc;
 </script></body></html>
