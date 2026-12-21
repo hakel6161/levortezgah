@@ -79,6 +79,9 @@ body{overflow-x:hidden}
  .tb button,.tb4 button,.tbx button{padding:4px 0;font-size:17px}.tb small,.tb4 small,.tbx small{font-size:9px}
  #tbk select{padding:6px}
 }
+.kc{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);margin-bottom:8px}.kc .g3{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.kc .top{display:flex;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;padding:8px 12px}
+.tot{border:2px solid var(--acc);border-radius:8px;padding:10px;margin:10px 0}.tot div{display:flex;justify-content:space-between;padding:2px 0}.tot .gt{font-size:22px;font-weight:700;color:var(--acc);border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 </style></head><body><main>
 <header id="marka"><div class="mk">LEVORSTONE</div><div class="alt">Tezgah kesim planı</div></header>
 <label class="go">Kroki fotoğrafı çek<input type="file" id="cek" accept="image/*" capture="environment" hidden></label>
@@ -124,12 +127,12 @@ body{overflow-x:hidden}
 <div id="out"></div>
 <button id="paylas" hidden>Planı resim olarak paylaş</button>
 <button id="pdf" hidden>Kesim listesini PDF yap</button>
-<h2>Teklif fişi bilgileri</h2>
+<h2>Teklif bilgileri</h2>
 <input id="firma" placeholder="Firma adı" style="margin-bottom:6px">
 <label>Firma logosu<input type="file" id="lf" accept="image/*"></label>
 <img id="limg" alt="Logo" hidden style="max-height:70px;margin:6px 0">
 <div class="g" style="margin:6px 0"><input id="must" placeholder="Müşteri adı"><input id="tel" type="tel" placeholder="Telefon"></div>
-<button id="fis" hidden>Teklif fişini paylaş</button>
+<button id="fis">Teklifi resim olarak paylaş</button>
 <h2>Kalan parça stoğu</h2>
 <input id="tas" placeholder="Taş adı">
 <button id="stokekle" style="margin:6px 0" disabled>Bu plandan kalanları stoğa ekle</button>
@@ -281,7 +284,7 @@ $('hesap').onclick=()=>{
     const tc=t/10,cm=plates.map(pl=>({put:pl.put.map(p=>({...p,no:++sira,cuts:[],x:p.x/10,y:p.y/10,dw:p.dw/10,dh:p.dh/10}))}));
     last={plates:cm,t:tc,PW:PWt/10,PH:PHt/10,ozet,mtul,fis:{mtT,mtA,mtD,mf},kalan:plates.flatMap(p=>p.free.map(r=>[Math.floor(r.w-k),Math.floor(r.h-k)])).filter(([a,b])=>Math.max(a,b)>=300&&Math.min(a,b)>=100),uyari,fiyat,k:k/10,dondur:x.rot,elle:false,mod:x===pT?'T':'N',sayi:{T:pT.pl.filter(p=>p.put.length).length,N:pN.pl.filter(p=>p.put.length).length}};
     ciz2();};
-  kurPlan=kur;kur($('takip').checked?pT:pN);$('paylas').hidden=false;$('pdf').hidden=false;$('fis').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
+  kurPlan=kur;kur($('takip').checked?pT:pN);$('paylas').hidden=false;$('pdf').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
 };
 
 addRow({tip:'tezgah'});
@@ -308,10 +311,10 @@ const list=()=>{$('isler').replaceChildren(...(Object.keys(read()).length?[]:[ne
 $('kaydet').onclick=()=>{
   const n=$('ad').value.trim();if(!n){$('durum').textContent='Önce iş adı yazın.';return;}
   const o=read();if(o[n]&&$('kaydet').dataset.ok!==n){$('kaydet').dataset.ok=n;$('durum').textContent='Aynı adlı iş var. Üzerine yazmak için tekrar dokunun.';setTimeout(()=>delete $('kaydet').dataset.ok,4000);return;}delete $('kaydet').dataset.ok;
-  if(n!==isAd){isNo=(o[n]&&o[n].no)||sonrakiNo();isAd=n;}o[n]={no:isNo,tarih:(o[n]&&o[n].tarih)||bugun(),foto,cz,v:ids.map(i=>$(i).value),damar:$('damar').checked,takip:$('takip').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek,konum:konum[d.dataset.id]||null,et:d.querySelector('.et').value,es:(()=>{const v=d.dataset.es;if(!v)return'';if(v==='yok')return'yok';return[...document.querySelectorAll('.row')].findIndex(r=>r.dataset.id===v)})(),alin:[d.querySelector('.af').checked,d.querySelector('.as').checked,d.querySelector('.ag').checked,d.querySelector('.ab').checked]}})};
+  if(n!==isAd){isNo=(o[n]&&o[n].no)||sonrakiNo();isAd=n;}o[n]={no:isNo,tarih:(o[n]&&o[n].tarih)||bugun(),foto,cz,teklif:teklifTopla(),v:ids.map(i=>$(i).value),damar:$('damar').checked,takip:$('takip').checked,ek:$('ek').checked,rows:[...document.querySelectorAll('.row')].map(d=>{const [boy,en,adet,ek]=[...d.querySelectorAll('input')].map(i=>i.value);return{tip:d.querySelector('select').value,boy,en,adet,ek,konum:konum[d.dataset.id]||null,et:d.querySelector('.et').value,es:(()=>{const v=d.dataset.es;if(!v)return'';if(v==='yok')return'yok';return[...document.querySelectorAll('.row')].findIndex(r=>r.dataset.id===v)})(),alin:[d.querySelector('.af').checked,d.querySelector('.as').checked,d.querySelector('.ag').checked,d.querySelector('.ab').checked]}})};
   $('durum').textContent=write(o)?'Kaydedildi: '+isNo+'.':'Kaydedilemedi.';list();$('isler').value=n;
 };
-$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;isNo=j.no||null;isAd=$('isler').value;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('takip').checked=!!j.takip;$('ek').checked=j.ek;cz=j.cz||[];goster(j.foto||'');sakla();ciz();$('list').innerHTML='';j.rows.forEach(addRow);{const R=[...document.querySelectorAll('.row')];j.rows.forEach((r,i)=>{if(r.es==='yok')R[i].dataset.es='yok';else if(typeof r.es==='number'&&r.es>=0&&R[r.es])R[i].dataset.es=R[r.es].dataset.id})}$('out').innerHTML='';$('paylas').hidden=true;};
+$('ac').onclick=()=>{const j=read()[$('isler').value];if(!j)return;isNo=j.no||null;isAd=$('isler').value;ids.forEach((i,x)=>$(i).value=j.v[x]||'');$('damar').checked=j.damar;$('takip').checked=!!j.takip;$('ek').checked=j.ek;cz=j.cz||[];goster(j.foto||'');teklifYukle(j.teklif);sakla();ciz();$('list').innerHTML='';j.rows.forEach(addRow);{const R=[...document.querySelectorAll('.row')];j.rows.forEach((r,i)=>{if(r.es==='yok')R[i].dataset.es='yok';else if(typeof r.es==='number'&&r.es>=0&&R[r.es])R[i].dataset.es=R[r.es].dataset.id})}$('out').innerHTML='';$('paylas').hidden=true;};
 $('sil').onclick=()=>{const o=read(),n=$('isler').value;if(n&&$('durum').dataset.sil===n){delete o[n];write(o);list();$('durum').textContent='Silindi.';delete $('durum').dataset.sil;}else if(n){$('durum').dataset.sil=n;$('durum').textContent='Silmek için Sil’e tekrar dokunun.';}};
 list();
 const cv=$('cv'),cx=cv.getContext('2d');let cz=[],tool='kalem',bas=null,iz=null,hist=[],hedef=null,zm=1,ox=0,oy=0,ptr=new Map(),pin=null,CW=900,CH=1200,dragD=null,hizli=false,hq=[],hi=0,hcur=null;
@@ -560,7 +563,7 @@ async function oku(e){
     if(!gk){bil('Fotoğraf eklendi. Önce yukarıya Gemini anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
     const b64=c.toDataURL('image/jpeg',.92).split(',')[1];
     bil('Kroki okunuyor (Gemini)…');const d=await gemOku(b64,gk,bil);if(!d)return;
-    d.__foto=true;load(d);$('paylas').hidden=true;$('fis').hidden=true;okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');
+    d.__foto=true;load(d);$('paylas').hidden=true;okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');
   }catch(err){bil('Kroki okunamadı. İnterneti kontrol edip tekrar deneyin.');}
   finally{okuyor=false;}
 }
@@ -710,7 +713,7 @@ $('gonder').onclick=async()=>{
   else bil('Talimat kopyalandı. Claude uygulamasında krokiyi ekleyip yapıştırın.');
 };
 $('aktarc').onclick=()=>{
-  try{const d=JSON.parse($('cevap').value.match(/\{[\s\S]*\}/)[0]);if(!d.parcalar?.length)throw 0;d.__foto=true;load(d);okundu();denetle(d);$('cevap').value='';$('paylas').hidden=true;$('fis').hidden=true;}
+  try{const d=JSON.parse($('cevap').value.match(/\{[\s\S]*\}/)[0]);if(!d.parcalar?.length)throw 0;d.__foto=true;load(d);okundu();denetle(d);$('cevap').value='';$('paylas').hidden=true;}
   catch(e){$('fmsg').textContent='Cevap okunamadı. Claude’un cevabının tamamını kopyalayıp yapıştırın.';}
 };
 const tasOku=()=>{try{return JSON.parse(localStorage.getItem('taslar'))||{}}catch(e){return{}}};
@@ -736,7 +739,7 @@ const bugun=()=>new Date().toLocaleDateString('tr-TR');
 function sonrakiNo(){const y=new Date().getFullYear();let c={};try{c=JSON.parse(localStorage.getItem('isno'))||{}}catch(e){}const n=(c.y===y?c.n:0)+1;try{localStorage.setItem('isno',JSON.stringify({y,n}))}catch(e){}return `${y}-${String(n).padStart(3,'0')}`;}
 $('ad').insertAdjacentHTML('beforebegin','<button id="yeni" style="margin-bottom:8px">Yeni iş başlat</button>');
 $('yeni').onclick=()=>{const b=$('yeni');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Kaydedilmemiş işlem silinir. Tekrar dokunun';setTimeout(()=>{delete b.dataset.ok;b.textContent='Yeni iş başlat'},3500);return;}
-  delete b.dataset.ok;b.textContent='Yeni iş başlat';load({parcalar:[]});addRow({tip:'tezgah'});['ad','must','tel','mf','fiyat'].forEach(i=>$(i).value='');cz=[];sakla();ciz();goster('');isNo=isAd=null;$('konl').hidden=true;$('durum').textContent='Yeni iş hazır.';git(0)};
+  delete b.dataset.ok;b.textContent='Yeni iş başlat';load({parcalar:[]});addRow({tip:'tezgah'});['ad','must','tel','mf','fiyat'].forEach(i=>$(i).value='');cz=[];sakla();ciz();goster('');isNo=isAd=null;teklifSifirla();$('konl').hidden=true;$('durum').textContent='Yeni iş hazır.';git(0)};
 function jpegPdf(sf){
   const enc=new TextEncoder(),parts=[],offs=[];let len=0;
   const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
@@ -1061,4 +1064,116 @@ function tuvalAyarla(k){const [w,h]=k==='y'?[1600,900]:k==='g'?[1800,1200]:[900,
  $('tuval').value=k;tuvalAyarla(k);
  $('tuval').onchange=()=>{try{localStorage.setItem('tuval',$('tuval').value)}catch(e){}tuvalAyarla($('tuval').value)};
  matchMedia('(orientation:landscape)').addEventListener('change',e=>{let m=null;try{m=localStorage.getItem('tuval')}catch(x){}if(!m&&!cz.length){$('tuval').value=e.matches?'y':'d';tuvalAyarla($('tuval').value)}});}
+
+// ================= TEKLİF =================
+var kalemler=[];
+const para=n=>(Math.round((+n||0)*100)/100).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const BIRIM=['mtül','adet','m²','takım','hizmet','paket'];
+function metretulHesap(){
+  const R=[...document.querySelectorAll('.row')],es=eslesme();let m=0;
+  R.forEach((d,i)=>{const t=d.querySelector('select').value,k=d.querySelectorAll('input'),b=num(k[0].value),e=num(k[1].value),a=num(k[2].value)||1;
+    if(t==='tezgah')m+=b*a;else if(t==='ara')m+=(b||(es[i]!==undefined?num(R[es[i]].querySelectorAll('input')[0].value):0))*a;else if(t==='davlumbaz')m+=Math.max(b,e)*a;});
+  return m/1000;
+}
+function teklifSifirla(){kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}];['tmarka','tmodel','tkal','isk','tekNot'].forEach(i=>$(i)&&($(i).value=''));$('kdvon').checked=false;$('kdv').value='20';$('gecerli').value='15';kalemCiz();}
+function teklifTopla(){return{k:kalemler,kdvon:$('kdvon').checked}}
+function teklifYukle(t){if(t&&t.k&&t.k.length){kalemler=t.k;$('kdvon').checked=!!t.kdvon;}else{kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}];$('kdvon').checked=false}kalemCiz();}
+function topSonuc(){
+  const ara=kalemler.reduce((a,k)=>a+(+k.q||0)*(+k.f||0),0),isk=Math.min(ara,num($('isk').value)),net=ara-isk,kdv=$('kdvon').checked?net*num($('kdv').value)/100:0;
+  return{ara,isk,net,kdv,genel:net+kdv};
+}
+function toplamGoster(){
+  const t=topSonuc();$('tarat').textContent=para(t.ara)+' TL';$('tiskr').hidden=!t.isk;$('tiskt').textContent='− '+para(t.isk)+' TL';
+  $('tkdvr').hidden=!$('kdvon').checked;$('tkdvl').textContent=`KDV %${$('kdv').value||0}`;$('tkdvt').textContent=para(t.kdv)+' TL';$('tgen').textContent=para(t.genel)+' TL';
+}
+function teklifYenile(){
+  const k0=kalemler[0];if(k0&&k0.auto){k0.q=Math.round(metretulHesap()*100)/100;}
+  if(k0&&k0.auto&&!k0.f&&num($('mf').value))k0.f=num($('mf').value);
+  kalemCiz();
+}
+function kalemCiz(){
+  const c=$('kalemler');if(!c)return;c.replaceChildren();
+  kalemler.forEach((k,i)=>{
+    const d=document.createElement('div');d.className='kc';
+    d.innerHTML=`<div class="top"><input class="kd" placeholder="Kalem açıklaması (örn. Evye, ocak, montaj…)"><button class="kx" style="width:44px" aria-label="Sil">×</button></div>
+    <div class="g3"><label>Miktar${k.auto?' (plandan)':''}<input class="kq" inputmode="decimal"></label><label>Birim<select class="ku">${BIRIM.map(b=>`<option>${b}</option>`).join('')}</select></label>
+    <label>Birim fiyat (TL)<input class="kf" inputmode="decimal"></label><label>Tutar<input class="kt" readonly></label></div>${k.auto?'<button class="kr" style="margin-top:6px">↻ Metrajı plandan yeniden al</button>':''}`;
+    const q=d.querySelector('.kq'),f=d.querySelector('.kf'),t=d.querySelector('.kt'),u=d.querySelector('.ku'),de=d.querySelector('.kd');
+    de.value=k.d||'';q.value=k.q?String(k.q).replace('.',','):'';u.value=k.u||'adet';f.value=k.f?String(k.f).replace('.',','):'';t.value=para((+k.q||0)*(+k.f||0));
+    const gun=()=>{t.value=para((+k.q||0)*(+k.f||0));toplamGoster()};
+    de.oninput=()=>{k.d=de.value};q.oninput=()=>{k.q=num(q.value);k.auto=false;gun()};f.oninput=()=>{k.f=num(f.value);gun()};u.onchange=()=>{k.u=u.value};
+    d.querySelector('.kx').onclick=()=>{kalemler.splice(i,1);kalemCiz()};
+    const r=d.querySelector('.kr');if(r)r.onclick=()=>{k.auto=true;k.q=Math.round(metretulHesap()*100)/100;kalemCiz()};
+    c.append(d);
+  });
+  toplamGoster();
+}
+// arayüz
+{
+  const dv=document.createElement('div');dv.id='tbolum';
+  dv.innerHTML=`<h2>Taş</h2>
+  <div class="g"><label>Taş markası<input id="tmarka" placeholder="örn. marka adı"></label><label>Model / renk<input id="tmodel" placeholder="örn. model adı"></label></div>
+  <label style="display:block;margin-top:6px">Kalınlık / not<input id="tkal" placeholder="örn. 2 cm"></label>
+  <h2>Kalemler</h2><div id="kalemler"></div>
+  <div class="chips"><button data-k="Evye|adet">＋ Evye</button><button data-k="Ocak|adet">＋ Ocak</button><button data-k="Armatür|adet">＋ Armatür</button><button data-k="Montaj|hizmet">＋ Montaj</button><button data-k="Nakliye|hizmet">＋ Nakliye</button><button data-k="|adet">＋ Diğer (elle yaz)</button></div>
+  <div class="g"><label>İskonto (TL)<input id="isk" inputmode="decimal"></label><label>Geçerlilik (gün)<input id="gecerli" inputmode="numeric" value="15"></label></div>
+  <label style="display:block;margin-top:6px;color:var(--ink)"><input type="checkbox" id="kdvon"> KDV ekle: % <input id="kdv" inputmode="decimal" value="20" style="width:70px;display:inline-block"></label>
+  <div class="tot"><div><span>Ara toplam</span><b id="tarat"></b></div><div id="tiskr" hidden><span>İskonto</span><b id="tiskt"></b></div><div id="tkdvr" hidden><span id="tkdvl">KDV</span><b id="tkdvt"></b></div><div class="gt"><span>GENEL TOPLAM</span><span id="tgen"></span></div></div>
+  <label style="display:block">Notlar / ödeme koşulları<textarea id="tekNot" rows="3" style="width:100%;font:inherit" placeholder="örn. Ödeme: %50 peşin, kalanı montajda"></textarea></label>`;
+  $('fis').before(dv);
+  {const lk=$('lf').closest('label');lk.className='btn';lk.firstChild.textContent='📎 Firma logosu ekle';$('lf').hidden=true;
+   const cap=(el,t)=>{const l=document.createElement('label');l.style.display='block';l.textContent=t;el.before(l);l.append(el)};
+   cap($('firma'),'Firma adı');cap($('must'),'Müşteri adı');cap($('tel'),'Telefon');$('limg').style.display='block';}
+  const fb=$('fis');fb.className='go';const pb=document.createElement('button');pb.id='tpdf';pb.textContent='Teklifi PDF yap';pb.style.marginTop='8px';fb.after(pb);
+  ['tmarka','tmodel','tkal','isk','gecerli','kdv','tekNot'].forEach(i=>ids.push(i));
+  ['isk','kdv'].forEach(i=>$(i).oninput=toplamGoster);$('kdvon').onchange=toplamGoster;
+  dv.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const [ad,u]=b.dataset.k.split('|');kalemler.push({d:ad,q:1,u,f:0});kalemCiz();const kc=document.querySelectorAll('.kc'),son=kc[kc.length-1];son.scrollIntoView({block:'center'});son.querySelector(ad?'.kf':'.kd').focus()});
+  teklifSifirla();
+  const git0=git;git=function(i){git0(i);if(i===4)teklifYenile()};
+}
+async function teklifSayfalar(){
+  const W=1240,Hh=1754,B='#7b1e2b',I='#2a1216',t=topSonuc(),sf=[];
+  let logoIm=null;if(logo){logoIm=new Image();logoIm.src=logo;await logoIm.decode().catch(()=>{logoIm=null})}
+  let c,g,y;
+  const yeni=()=>{c=document.createElement('canvas');c.width=W;c.height=Hh;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle=B;g.fillRect(0,0,W,140);
+    let x=50;if(logoIm&&logoIm.naturalWidth){const o=Math.min(100/logoIm.naturalHeight,220/logoIm.naturalWidth);g.fillStyle='#fff';g.fillRect(40,20,logoIm.naturalWidth*o+20,100);g.drawImage(logoIm,50,25,logoIm.naturalWidth*o,logoIm.naturalHeight*o);x=70+logoIm.naturalWidth*o+30}
+    g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.font='600 46px sans-serif';g.fillText($('firma').value||'LEVORSTONE',x,52);g.font='30px sans-serif';g.fillText('TEKLİF',x,100);
+    g.textAlign='right';g.fillText((isNo?'No: '+isNo+'   ':'')+bugun(),W-50,70);g.textAlign='left';g.fillStyle=I;y=190};
+  const bitir=()=>sf.push(c);
+  yeni();
+  const bilgi=[['Müşteri',[$('must').value,$('tel').value].filter(Boolean).join('  ·  ')],['İş',$('ad').value],['Taş',[$('tmarka').value,$('tmodel').value,$('tkal').value].filter(Boolean).join('  ·  ')]];
+  for(const [k,v] of bilgi){if(!v)continue;g.fillStyle=B;g.font='600 32px sans-serif';g.fillText(k+':',50,y);g.fillStyle=I;g.font='32px sans-serif';g.fillText(v,230,y,W-280);y+=50}
+  const mt=metretulHesap();if(mt)bilgi.length&&(g.fillStyle=B,g.font='600 32px sans-serif',g.fillText('Metraj:',50,y),g.fillStyle=I,g.font='32px sans-serif',g.fillText(para(mt)+' mtül',230,y),y+=50);
+  y+=14;
+  const baslik=()=>{g.fillStyle=B;g.fillRect(50,y,W-100,56);g.fillStyle='#fff';g.font='600 27px sans-serif';g.textBaseline='middle';g.textAlign='left';g.fillText('#',66,y+28);g.fillText('Açıklama',120,y+28);g.textAlign='right';g.fillText('Miktar',760,y+28);g.textAlign='left';g.fillText('Birim',785,y+28);g.textAlign='right';g.fillText('Birim fiyat',1000,y+28);g.fillText('Tutar',W-66,y+28);g.textAlign='left';y+=66};
+  baslik();
+  kalemler.forEach((k,i)=>{
+    if(y>Hh-380){bitir();yeni();baslik();}
+    g.fillStyle=I;g.font='29px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(String(i+1),66,y+22);
+    g.fillText(k.d||'—',120,y+22,560);g.textAlign='right';g.fillText(para(k.q).replace(/,00$/,''),760,y+22);g.textAlign='left';g.fillText(k.u||'',785,y+22);
+    g.textAlign='right';g.fillText(para(k.f),1000,y+22);g.fillText(para((+k.q||0)*(+k.f||0)),W-66,y+22);
+    g.strokeStyle='#e3cfd2';g.lineWidth=1;g.beginPath();g.moveTo(50,y+52);g.lineTo(W-50,y+52);g.stroke();y+=62;});
+  if(y>Hh-420){bitir();yeni();}
+  y+=14;const sat=(a,b,buyuk)=>{g.textAlign='left';g.fillStyle=buyuk?B:I;g.font=buyuk?'700 33px sans-serif':'30px sans-serif';g.fillText(a,640,y);g.textAlign='right';g.fillText(b,W-66,y);y+=buyuk?62:46};
+  sat('Ara toplam',para(t.ara)+' TL');if(t.isk)sat('İskonto','− '+para(t.isk)+' TL');if($('kdvon').checked)sat(`KDV %${$('kdv').value||0}`,para(t.kdv)+' TL');
+  g.strokeStyle=B;g.lineWidth=3;g.beginPath();g.moveTo(640,y-18);g.lineTo(W-50,y-18);g.stroke();y+=8;sat('GENEL TOPLAM',para(t.genel)+' TL',true);
+  y+=30;g.textAlign='left';g.fillStyle=I;g.font='28px sans-serif';
+  const notlar=[($('tekNot').value||'').trim(),$('gecerli').value?`Bu teklif ${$('gecerli').value} gün geçerlidir.`:''].filter(Boolean).join('\n');
+  notlar.split('\n').forEach(l=>{if(y<Hh-60){g.fillText(l,50,y,W-100);y+=40}});
+  bitir();return sf;
+}
+async function teklifDosya(tur){
+  const sf=await teklifSayfalar();
+  if(tur==='pdf'){const js=[];for(const c of sf){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));js.push({j:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height})}return new File([jpegPdf(js)],'teklif'+(isNo?'-'+isNo:'')+'.pdf',{type:'application/pdf'})}
+  const b=await new Promise(r=>sf[0].toBlob(r,'image/png'));return new File([b],'teklif.png',{type:'image/png'});
+}
+async function teklifPaylas(tur,btn){
+  const eski=btn.textContent;btn.textContent='Hazırlanıyor…';
+  try{const f=await teklifDosya(tur);
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+  }catch(e){}
+  btn.textContent=eski;
+}
+$('fis').onclick=()=>teklifPaylas('png',$('fis'));$('tpdf').onclick=()=>teklifPaylas('pdf',$('tpdf'));
 </script></body></html>
