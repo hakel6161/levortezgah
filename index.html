@@ -82,13 +82,27 @@ body{overflow-x:hidden}
 .kc{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);margin-bottom:8px}.kc .g3{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.kc .top{display:flex;gap:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;padding:8px 12px}
 .tot{border:2px solid var(--acc);border-radius:8px;padding:10px;margin:10px 0}.tot div{display:flex;justify-content:space-between;padding:2px 0}.tot .gt{font-size:22px;font-weight:700;color:var(--acc);border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.rzb,.rzb.sel{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-width:0!important;height:auto!important;padding:2px 4px;font-size:26px;font-weight:800;line-height:1;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 0 5px #fff}
+.rzb.sel{color:#000!important;font-size:30px;text-shadow:-3px -3px 0 #facc15,3px -3px 0 #facc15,-3px 3px 0 #facc15,3px 3px 0 #facc15,0 0 8px #facc15,0 0 3px #fff}
+.zv .rzb.sel{transform:translate(-50%,-50%) scale(calc(1.25/var(--s,1)))}
+body.tamek header#marka,body.tamek nav{display:none}
+body.tamek.menuac nav{display:flex}
+body.tamek main{padding:6px 8px;max-width:none}
+body.tamek #tbk{max-height:calc(100vh - 12px)}
 </style></head><body><main>
 <header id="marka"><div class="mk">LEVORSTONE</div><div class="alt">Tezgah kesim planı</div></header>
 <label class="go">Kroki fotoğrafı çek<input type="file" id="cek" accept="image/*" capture="environment" hidden></label>
 <label class="go">Dosyalardan seç<input type="file" id="sec2" accept="image/*" hidden></label>
 <p class="note" id="fmsg">Ölçüler okununca krokiyle karşılaştırın.</p>
-<div id="y-gemini"><p class="note">Fotoğraf Google Gemini ile okunur. Ücretsiz anahtar: aistudio.google.com → “Get API key”.</p>
-<input id="gkey" type="password" placeholder="Gemini API anahtarı" autocomplete="off"></div>
+<div id="yontem" style="margin:6px 0"><b>Okuma yöntemi</b><br>
+<label style="color:var(--ink)"><input type="radio" name="yn" value="claude"> Claude (API anahtarı, ücretli, önerilen)</label><br>
+<label style="color:var(--ink)"><input type="radio" name="yn" value="gemini"> Gemini (ücretsiz anahtar)</label></div>
+<div id="y-claude"><p class="note">platform.claude.com → API Keys → anahtar oluşturun. Kullanım ücretlidir. Anahtar yalnız bu telefonda saklanır.</p>
+<input id="ckey" type="password" placeholder="Claude API anahtarı (sk-ant-…)" autocomplete="off" style="margin-bottom:6px">
+<select id="cmodel" aria-label="Claude modeli"><option value="claude-sonnet-5-5">Sonnet 5.5 (önerilen)</option><option value="claude-opus-5-5">Opus 5.5 (daha güçlü, daha pahalı)</option></select></div>
+<div id="y-gemini" hidden><p class="note">Ücretsiz anahtar: aistudio.google.com → “Get API key”. Okuma kalitesi Claude'dan düşük olabilir.</p>
+<input id="gkey" type="password" placeholder="Gemini API anahtarı" autocomplete="off" style="margin-bottom:6px">
+<input id="gmodel" placeholder="Model (varsayılan: gemini-3-flash-preview)" autocomplete="off"></div>
 <details id="gel"><summary class="note">Gemini çalışmazsa: Claude uygulamasıyla oku</summary>
 <div id="y-uyg"><p class="note">Fotoğrafı Claude’a gönderin, cevabı aşağıya yapıştırın.</p>
 <button id="gonder">Fotoğrafı ve talimatı Claude’a gönder</button>
@@ -551,6 +565,11 @@ $('stokekle').onclick=()=>{stokYaz([...stokOku(),...last.kalan.map(([a,b])=>({ta
 stokGoster();
 try{$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
 $('gkey').onchange=()=>{try{localStorage.setItem('gkey',$('gkey').value.trim())}catch(e){}};
+try{$('ckey').value=localStorage.getItem('ckey')||'';$('gmodel').value=localStorage.getItem('gmodel')||'';$('cmodel').value=localStorage.getItem('cmodel')||'claude-sonnet-5-5'}catch(e){}
+$('ckey').onchange=()=>{try{localStorage.setItem('ckey',$('ckey').value.trim())}catch(e){}};$('gmodel').onchange=()=>{try{localStorage.setItem('gmodel',$('gmodel').value.trim())}catch(e){}};$('cmodel').onchange=()=>{try{localStorage.setItem('cmodel',$('cmodel').value)}catch(e){}};
+const ynGoster=()=>{const v=document.querySelector('[name=yn]:checked').value;$('y-claude').hidden=v!=='claude';$('y-gemini').hidden=v!=='gemini';try{localStorage.setItem('yn',v)}catch(e){}};
+document.querySelectorAll('[name=yn]').forEach(r=>r.onchange=ynGoster);
+{let v='claude';try{v=localStorage.getItem('yn')||(localStorage.getItem('ckey')?'claude':localStorage.getItem('gkey')?'gemini':'claude')}catch(e){}document.querySelector(`[name=yn][value=${v}]`).checked=true;ynGoster();}
 const ISTEK="Sen taş tezgah (mermer, granit, kuvars, seramik) imalatında deneyimli bir ölçü uzmanısın. Fotoğraftaki el çizimi mutfak veya banyo tezgahı ölçü krokisini dikkatle oku ve kesilecek parçaları çıkar. Fotoğraf yan veya ters olabilir, önce yönünü anla. Krokideki ölçüler çoğunlukla cm yazılır (ondalık virgül veya nokta olabilir): BÜTÜN ölçüleri mm olarak ver (61,3 yazıyorsa 613); zaten mm ise aynen bırak. Müşteri adı, telefon, adres gibi kişisel bilgileri ASLA yazma.\n\nParça türleri (tip): \"tezgah\" = yatay ana tezgah parçası (ek çizgisiyle ayrılmış her dikdörtgen ayrı parçadır); \"ara\" = tezgah arası, tezgahın arkasında duvara dikey yükselen panel; \"davlumbaz\" = davlumbaz veya ocak arkasında yükselen büyük parça (iki ölçüsü: boy ve en); \"boru\" = boru kapama, L veya U şekilli küçük parça, çizimde 2, 3 veya 4 genişlik yazar; \"diger\" = süpürgelik ve diğer şeritler (en = genişlik, boy = ilgili duvar uzunluğu).\n\nKurallar:\n1. boy uzun ölçü, en kısa ölçüdür.\n2. \"Top\" veya \"Toplam\" yazan ölçü toplam uzunluktur. Ek yeri çizgisiyle ayrılıp ayrıca yazılan uç bölümler (örn. 29 ve 315) aynı parçanın bölümleridir: boy = bölümlerin toplamı, ek = soldaki bölümün uzunluğu (mm, metin, örn. \"290\"); birden fazla ek varsa noktalı virgülle. Toplam mı bölüm mü olduğundan emin değilsen belirsiz alanına yaz ve soru sor.\n3. Dalgalı çizgi, ön alın (ön detay) yapılacak kenardır. Her \"tezgah\" parçası için \"alin\":[ön,sol yan,sağ yan,karşı uzun kenar] ver; dalgalı çizgi hangi kenardaysa true. Ön, kullanıcıya bakan uzun kenardır. Dördüncü eleman yalnız ADA tezgahta (dört tarafı serbest, dört kenarı da dalgalı) true olur; ada tezgahta tezgah arası yoktur. Standart tezgahta arka kenar duvar veya tezgah arası tarafıdır, ön alın yapılmaz. Dalgalı çizgi hiç yoksa [true,false,false,false] ver.\n4. Evye, ocak, priz ve delik ölçüleri parça DEĞİLDİR; yalnız \"sayilar\" listesine yaz.\n5. Her tezgah arası parçası, tezgahın arkasında durduğu için boyu yaklaşık aynı olan tezgah parçasıyla eşleşir; ölçüleri okurken bu eşleşmeyi kullan: arada boyu yazmıyorsa veya silikse eşleşen tezgahın boyunu yaz, farklı okuduysan belirsiz alanına ekle. Bir panelin yüksekliği (en) yazmıyorsa 0 bırak (uygulama diğer panelden tamamlar).\n6. Boru kapama: tip \"boru\", boy yazmıyorsa 0, en = genişlikleri noktalı virgülle yazılmış METİN (örn. \"80; 90; 80\"), adet 1. Birden fazla ayrı boru kapama varsa her biri ayrı parça.\n7. Krokide plaka (taş levha) ölçüsü yazıyorsa \"plaka\":{\"boy\":3200,\"en\":1600} ekle, yazmıyorsa bu alanı hiç ekleme.\n8. Her parça için fotoğraftaki yaklaşık MERKEZ konumunu \"konum\":[x,y] olarak ver (soldan ve yukarıdan 0 ile 1 arası oran). Okuyamadığın veya tahmin etmen gereken ölçüye 0 yaz, uydurma.\n\nÇıktı: SADECE şu biçimde JSON ver, başka metin yazma:\n{\"parcalar\":[{\"tip\":\"tezgah\",\"boy\":0,\"en\":0,\"adet\":1,\"ek\":\"\",\"alin\":[true,false,false,false],\"emin\":true,\"konum\":[0.5,0.5]}],\"kenarlar\":[0],\"sayilar\":[0],\"plaka\":{\"boy\":0,\"en\":0},\"belirsiz\":[{\"parca\":0,\"alan\":\"boy\",\"deger\":0,\"x\":0.5,\"y\":0.5,\"neden\":\"\"}],\"sorular\":[{\"soru\":\"\",\"secenekler\":[\"\",\"\"]}]}\n\"sayilar\": krokide yazan BÜTÜN sayılar (mm). \"belirsiz\": emin olmadığın HER rakam için bir kayıt (parca = parcalar dizisindeki sıra, 0'dan başlar; alan = boy veya en; deger = okuduğun; x ve y = rakamın fotoğraftaki yaklaşık konumu, soldan ve yukarıdan 0 ile 1 arası oran; neden = kısa). \"sorular\": kroki yorumunda karar veremediğin konular için en fazla 4 kısa, seçenekli soru (gereksiz soru sorma). Cevaplamadan önce krokiyi ikinci kez tara: atlanan parça veya yanlış okunan rakam var mı kontrol et.";
 let okuyor=false;
 async function oku(e){
@@ -559,10 +578,12 @@ async function oku(e){
   try{
     const im=await createImageBitmap(f),o=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*o;c.height=im.height*o;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const k=document.createElement('canvas'),ko=Math.min(1,1000/Math.max(c.width,c.height));k.width=c.width*ko;k.height=c.height*ko;k.getContext('2d').drawImage(c,0,0,k.width,k.height);goster(k.toDataURL('image/jpeg',.7));
-    const gk=$('gkey').value.trim();
-    if(!gk){bil('Fotoğraf eklendi. Önce yukarıya Gemini anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
+    const yn=document.querySelector('[name=yn]:checked').value,gk=$('gkey').value.trim(),ck=$('ckey').value.trim();
+    if(yn==='claude'&&!ck){bil('Fotoğraf eklendi. Önce Claude API anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
+    if(yn==='gemini'&&!gk){bil('Fotoğraf eklendi. Önce Gemini anahtarını girin, sonra fotoğrafı yeniden seçin.');return;}
     const b64=c.toDataURL('image/jpeg',.92).split(',')[1];
-    bil('Kroki okunuyor (Gemini)…');const d=await gemOku(b64,gk,bil);if(!d)return;
+    bil(yn==='claude'?'Kroki okunuyor (Claude)…':'Kroki okunuyor (Gemini)…');
+    const d=yn==='claude'?await claudeApi(b64,ck,bil,$('cmodel').value):await gemOku(b64,gk,bil);if(!d)return;
     d.__foto=true;load(d);$('paylas').hidden=true;okundu();denetle(d);bil('Okundu. Her ölçüyü krokiyle karşılaştırın, sonra planı çıkarın.');
   }catch(err){bil('Kroki okunamadı. İnterneti kontrol edip tekrar deneyin.');}
   finally{okuyor=false;}
@@ -664,7 +685,7 @@ $('hesap').onclick=()=>{if(!$('konl').hidden&&!$('konay').checked){$('out').text
 $('ac').addEventListener('click',()=>{$('konl').hidden=true;const u=foto;goster(u);git(2)});
 git(0);
 async function gemOku(b64,gk,bil){
-  for(const m of ['gemini-3-flash-preview','gemini-3.1-flash-lite']){
+  for(const m of [...new Set([($('gmodel').value||'').trim()||'gemini-3-flash-preview','gemini-3.1-flash-lite'])]){
     try{
       const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':gk},
         body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:b64}},{text:ISTEK2()}]}],generationConfig:{responseMimeType:'application/json'}})});
@@ -679,10 +700,10 @@ async function gemOku(b64,gk,bil){
   bil('Gemini ile okunamadı. İnterneti kontrol edin veya Claude yolunu deneyin.');return null;
 }
 function ISTEK2(){return ISTEK}
-async function claudeApi(b64,key,bil){
+async function claudeApi(b64,key,bil,model){
   try{
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:ISTEK2()}]}]})});
+      body:JSON.stringify({model:model||'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:ISTEK2()}]}]})});
     const j=await r.json();
     if(!r.ok){bil(r.status===401?'API anahtarı geçersiz.':'Okunamadı: '+(j.error?.message||r.status));return null;}
     return JSON.parse(j.content.filter(x=>x.type==='text').map(x=>x.text).join('').match(/\{[\s\S]*\}/)[0]);
@@ -959,7 +980,7 @@ function eslesGoster(){
 
 function rozetYenile(){
   const R=[...document.querySelectorAll('.row')];
-  document.querySelectorAll('.rz').forEach(c=>{c.replaceChildren();R.forEach((d,i)=>{const k=konum[d.dataset.id];if(!k)return;if(c.dataset.tek&&d.dataset.id!==secili)return;const b=document.createElement('b');b.className='rzb'+(d.dataset.id===secili?' sel':'');b.textContent=i+1;b.style.left=k.x*100+'%';b.style.top=k.y*100+'%';b.style.background=`hsl(${((i+1)*47)%360},62%,40%)`;b.onclick=ev=>{ev.stopPropagation();parcaSec(d.dataset.id,true)};c.append(b)})});
+  document.querySelectorAll('.rz').forEach(c=>{c.replaceChildren();R.forEach((d,i)=>{const k=konum[d.dataset.id];if(!k)return;if(c.dataset.tek&&d.dataset.id!==secili)return;const b=document.createElement('b');b.className='rzb'+(d.dataset.id===secili?' sel':'');b.textContent=i+1;b.style.left=k.x*100+'%';b.style.top=k.y*100+'%';b.style.color=`hsl(${((i+1)*47)%360},75%,30%)`;b.onclick=ev=>{ev.stopPropagation();parcaSec(d.dataset.id,true)};c.append(b)})});
   R.forEach(d=>d.classList.toggle('sel',d.dataset.id===secili));
 }
 function parcaSec(id,kaydir,degistir){
@@ -1043,21 +1064,31 @@ var zSh=zoomKur($('shf'),(e,t)=>{
   const cw=document.createElement('div');cw.id='cwrap';const tk=document.createElement('div');tk.id='tbk';const ck=document.createElement('div');ck.id='cvk';
   c.insertBefore(cw,tb);
   const tx=document.createElement('div');tx.className='tbx';
-  tx.innerHTML='<button data-t="evye">🚰<small>Evye</small></button><button data-t="ocak">🔥<small>Ocak</small></button><button id="hizli">⚡<small>Hızlı ölçü</small></button><button id="geri2">↩<small>Geri al</small></button>';
+  tx.innerHTML='<button data-t="evye">🚰<small>Evye</small></button><button data-t="ocak">🔥<small>Ocak</small></button><button id="hizli">⚡<small>Hızlı ölçü</small></button><button id="geri2">↩<small>Geri al</small></button><button id="tam">⛶<small>Tam ekran</small></button><button id="menub">☰<small>Menü</small></button>';
   const ts=document.createElement('select');ts.id='tuval';ts.setAttribute('aria-label','Çizim alanı');ts.innerHTML='<option value="d">Alan: Dikey</option><option value="y">Alan: Yatay (geniş ekran)</option><option value="g">Alan: Geniş (büyük ölçü)</option>';ts.style.margin='0 0 5px';
   const t2=document.createElement('button');t2.id='temiz2';t2.textContent='🗑 Temizle';t2.style.margin='0 0 5px';t2.onclick=()=>{$('temiz').onclick();t2.textContent=$('temiz').dataset.ok?'Emin misiniz? Tekrar dokunun':'🗑 Temizle'};
   tk.append(tb,tb4,tx,ts,t2,note);ck.append($('cv'),gr);cw.append(tk,ck);
   note.textContent='Ölçü: ⚡ Hızlı ölçü ile kırmızı çizgilerin ölçüsünü sırayla yazın. Evye/Ocak: dokunup yerleştirin, sürükleyin.';
-  $('hizli').onclick=hizliBasla;$('geri2').onclick=()=>$('geri').click();tx.style.gridTemplateColumns='repeat(4,1fr)';
+  $('hizli').onclick=hizliBasla;$('geri2').onclick=()=>$('geri').click();tx.style.gridTemplateColumns='repeat(3,1fr)';
   tx.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>sec(b.dataset.t));
 }
 function fitCv(){
-  const land=matchMedia('(orientation:landscape) and (max-height:620px)').matches;
-  if(!land){cv.style.width='100%';cv.style.height='auto';return}
-  const top=cv.getBoundingClientRect().top+scrollY,aW=$('cvk').clientWidth||innerWidth-240,aH=innerHeight-$('marka').offsetHeight-64;
+  const land=matchMedia('(orientation:landscape) and (max-height:620px)').matches,tam=document.body.classList.contains('tamek');
+  if(!land&&!tam){cv.style.width='100%';cv.style.height='auto';return}
+  const aW=$('cvk').clientWidth||innerWidth-240,aH=land?(tam?innerHeight-16:innerHeight-$('marka').offsetHeight-64):innerHeight-$('tbk').offsetHeight-24;
   const sc=Math.min(aW/CW,aH/CH);cv.style.width=Math.floor(CW*sc)+'px';cv.style.height=Math.floor(CH*sc)+'px';
 }
 addEventListener('resize',fitCv);
+var curTab=0,tamElle=false;
+function tamekGuncelle(){
+  const land=matchMedia('(orientation:landscape) and (max-height:620px)').matches,tam=curTab===0&&(land||tamElle);
+  document.body.classList.toggle('tamek',tam);if(!tam)document.body.classList.remove('menuac');
+  if(!tam&&tamElle===false&&document.fullscreenElement)document.exitFullscreen&&document.exitFullscreen();
+  fitCv();setTimeout(fitCv,200);
+}
+$('tam').onclick=()=>{tamElle=!tamElle;try{if(tamElle)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}catch(e){}tamekGuncelle()};
+$('menub').onclick=()=>document.body.classList.toggle('menuac');
+addEventListener('resize',tamekGuncelle);
 function tuvalAyarla(k){const [w,h]=k==='y'?[1600,900]:k==='g'?[1800,1200]:[900,1200];CW=w;CH=h;cv.width=w;cv.height=h;zm=1;ox=0;oy=0;fitCv();ciz();}
 {let k='d',acik=false;try{const m=localStorage.getItem('tuval');if(m){k=m;acik=true}}catch(e){}
  if(!acik&&!cz.length&&matchMedia('(orientation:landscape)').matches)k='y';
@@ -1075,16 +1106,28 @@ function metretulHesap(){
     if(t==='tezgah')m+=b*a;else if(t==='ara')m+=(b||(es[i]!==undefined?num(R[es[i]].querySelectorAll('input')[0].value):0))*a;else if(t==='davlumbaz')m+=Math.max(b,e)*a;});
   return m/1000;
 }
-function teklifSifirla(){kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}];['tmarka','tmodel','tkal','isk','tekNot'].forEach(i=>$(i)&&($(i).value=''));$('kdvon').checked=false;$('kdv').value='20';$('gecerli').value='15';kalemCiz();}
-function teklifTopla(){return{k:kalemler,kdvon:$('kdvon').checked}}
-function teklifYukle(t){if(t&&t.k&&t.k.length){kalemler=t.k;$('kdvon').checked=!!t.kdvon;}else{kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}];$('kdvon').checked=false}kalemCiz();}
+function teklifSifirla(){kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}];['tmarka','tmodel','tkal','isk','tekNot'].forEach(i=>$(i)&&($(i).value=''));$('iskb').value='%';$('kdvmod').value='yok';$('kdv').value='20';$('gecerli').value='15';kalemCiz();}
+function teklifTopla(){return{k:kalemler}}
+function teklifYukle(t){if(t&&t.k&&t.k.length){kalemler=t.k;if(t.kdvon&&$('kdvmod').value==='yok')$('kdvmod').value='haric';}else{kalemler=[{d:'Tezgah (taş + işçilik)',q:0,u:'mtül',f:0,auto:true}]}kalemCiz();}
 function topSonuc(){
-  const ara=kalemler.reduce((a,k)=>a+(+k.q||0)*(+k.f||0),0),isk=Math.min(ara,num($('isk').value)),net=ara-isk,kdv=$('kdvon').checked?net*num($('kdv').value)/100:0;
-  return{ara,isk,net,kdv,genel:net+kdv};
+  const ara=kalemler.reduce((a,k)=>a+(+k.q||0)*(+k.f||0),0),pct=$('iskb').value==='%',girdi=num($('isk').value);
+  const isk=pct?ara*Math.max(0,Math.min(100,girdi))/100:Math.max(0,Math.min(ara,girdi)),net=ara-isk,oran=num($('kdv').value),mod=$('kdvmod').value;
+  let kdv=0,genel=net;if(mod==='haric'){kdv=net*oran/100;genel=net+kdv}else if(mod==='dahil'){kdv=net*oran/(100+oran);genel=net}
+  return{ara,isk,net,kdv,genel,mod,oran,pct,girdi};
 }
+function toplamSatirlari(t){
+  const L=[['Ara toplam',t.ara]];
+  if(t.isk)L.push([`İskonto${t.pct?' %'+String(t.girdi).replace('.',','):''}`,-t.isk]);
+  if(t.mod==='haric'){L.push(['KDV hariç tutar',t.net]);L.push([`KDV %${t.oran} (eklendi)`,t.kdv])}
+  return L;
+}
+const genelEtiket=t=>t.mod==='yok'?'GENEL TOPLAM':'GENEL TOPLAM (KDV dahil)';
+const kdvNotu=t=>t.mod==='haric'?`Birim fiyatlar KDV hariçtir; KDV %${t.oran} genel toplama eklenmiştir.`:t.mod==='dahil'?`Fiyatlara KDV dahildir (içindeki KDV %${t.oran}: ${para(t.kdv)} TL).`:'';
 function toplamGoster(){
-  const t=topSonuc();$('tarat').textContent=para(t.ara)+' TL';$('tiskr').hidden=!t.isk;$('tiskt').textContent='− '+para(t.isk)+' TL';
-  $('tkdvr').hidden=!$('kdvon').checked;$('tkdvl').textContent=`KDV %${$('kdv').value||0}`;$('tkdvt').textContent=para(t.kdv)+' TL';$('tgen').textContent=para(t.genel)+' TL';
+  const t=topSonuc();let h=toplamSatirlari(t).map(([a,v])=>`<div><span>${a}</span><b>${v<0?'− ':''}${para(Math.abs(v))} TL</b></div>`).join('');
+  h+=`<div class="gt"><span>${genelEtiket(t)}</span><span>${para(t.genel)} TL</span></div>`;
+  if(t.mod==='dahil')h+=`<div class="note"><span>${kdvNotu(t)}</span></div>`;
+  $('tot').innerHTML=h;
 }
 function teklifYenile(){
   const k0=kalemler[0];if(k0&&k0.auto){k0.q=Math.round(metretulHesap()*100)/100;}
@@ -1116,20 +1159,21 @@ function kalemCiz(){
   <label style="display:block;margin-top:6px">Kalınlık / not<input id="tkal" placeholder="örn. 2 cm"></label>
   <h2>Kalemler</h2><div id="kalemler"></div>
   <div class="chips"><button data-k="Evye|adet">＋ Evye</button><button data-k="Ocak|adet">＋ Ocak</button><button data-k="Armatür|adet">＋ Armatür</button><button data-k="Montaj|hizmet">＋ Montaj</button><button data-k="Nakliye|hizmet">＋ Nakliye</button><button data-k="|adet">＋ Diğer (elle yaz)</button></div>
-  <div class="g"><label>İskonto (TL)<input id="isk" inputmode="decimal"></label><label>Geçerlilik (gün)<input id="gecerli" inputmode="numeric" value="15"></label></div>
-  <label style="display:block;margin-top:6px;color:var(--ink)"><input type="checkbox" id="kdvon"> KDV ekle: % <input id="kdv" inputmode="decimal" value="20" style="width:70px;display:inline-block"></label>
-  <div class="tot"><div><span>Ara toplam</span><b id="tarat"></b></div><div id="tiskr" hidden><span>İskonto</span><b id="tiskt"></b></div><div id="tkdvr" hidden><span id="tkdvl">KDV</span><b id="tkdvt"></b></div><div class="gt"><span>GENEL TOPLAM</span><span id="tgen"></span></div></div>
+  <div class="g"><label>İskonto<input id="isk" inputmode="decimal"></label><label>İskonto birimi<select id="iskb"><option value="%">% (yüzde)</option><option value="TL">TL (tutar)</option></select></label></div>
+  <div class="g" style="margin-top:6px"><label>KDV<select id="kdvmod"><option value="yok">KDV belirtilmesin</option><option value="haric">Fiyatlar KDV HARİÇ</option><option value="dahil">Fiyatlar KDV DAHİL</option></select></label><label>KDV oranı (%)<input id="kdv" inputmode="decimal" value="20"></label></div>
+  <label style="display:block;margin-top:6px">Geçerlilik (gün)<input id="gecerli" inputmode="numeric" value="15"></label>
+  <div class="tot" id="tot"></div>
   <label style="display:block">Notlar / ödeme koşulları<textarea id="tekNot" rows="3" style="width:100%;font:inherit" placeholder="örn. Ödeme: %50 peşin, kalanı montajda"></textarea></label>`;
   $('fis').before(dv);
   {const lk=$('lf').closest('label');lk.className='btn';lk.firstChild.textContent='📎 Firma logosu ekle';$('lf').hidden=true;
    const cap=(el,t)=>{const l=document.createElement('label');l.style.display='block';l.textContent=t;el.before(l);l.append(el)};
    cap($('firma'),'Firma adı');cap($('must'),'Müşteri adı');cap($('tel'),'Telefon');$('limg').style.display='block';}
   const fb=$('fis');fb.className='go';const pb=document.createElement('button');pb.id='tpdf';pb.textContent='Teklifi PDF yap';pb.style.marginTop='8px';fb.after(pb);
-  ['tmarka','tmodel','tkal','isk','gecerli','kdv','tekNot'].forEach(i=>ids.push(i));
-  ['isk','kdv'].forEach(i=>$(i).oninput=toplamGoster);$('kdvon').onchange=toplamGoster;
+  ['tmarka','tmodel','tkal','isk','iskb','kdvmod','gecerli','kdv','tekNot'].forEach(i=>ids.push(i));
+  ['isk','kdv'].forEach(i=>$(i).oninput=toplamGoster);['iskb','kdvmod'].forEach(i=>$(i).onchange=toplamGoster);
   dv.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const [ad,u]=b.dataset.k.split('|');kalemler.push({d:ad,q:1,u,f:0});kalemCiz();const kc=document.querySelectorAll('.kc'),son=kc[kc.length-1];son.scrollIntoView({block:'center'});son.querySelector(ad?'.kf':'.kd').focus()});
   teklifSifirla();
-  const git0=git;git=function(i){git0(i);if(i===4)teklifYenile()};
+  const git0=git;git=function(i){git0(i);curTab=i;tamekGuncelle();if(i===4)teklifYenile()};
 }
 async function teklifSayfalar(){
   const W=1240,Hh=1754,B='#7b1e2b',I='#2a1216',t=topSonuc(),sf=[];
@@ -1155,10 +1199,10 @@ async function teklifSayfalar(){
     g.strokeStyle='#e3cfd2';g.lineWidth=1;g.beginPath();g.moveTo(50,y+52);g.lineTo(W-50,y+52);g.stroke();y+=62;});
   if(y>Hh-420){bitir();yeni();}
   y+=14;const sat=(a,b,buyuk)=>{g.textAlign='left';g.fillStyle=buyuk?B:I;g.font=buyuk?'700 33px sans-serif':'30px sans-serif';g.fillText(a,640,y);g.textAlign='right';g.fillText(b,W-66,y);y+=buyuk?62:46};
-  sat('Ara toplam',para(t.ara)+' TL');if(t.isk)sat('İskonto','− '+para(t.isk)+' TL');if($('kdvon').checked)sat(`KDV %${$('kdv').value||0}`,para(t.kdv)+' TL');
-  g.strokeStyle=B;g.lineWidth=3;g.beginPath();g.moveTo(640,y-18);g.lineTo(W-50,y-18);g.stroke();y+=8;sat('GENEL TOPLAM',para(t.genel)+' TL',true);
+  toplamSatirlari(t).forEach(([a,v])=>sat(a,(v<0?'− ':'')+para(Math.abs(v))+' TL'));
+  g.strokeStyle=B;g.lineWidth=3;g.beginPath();g.moveTo(640,y-18);g.lineTo(W-50,y-18);g.stroke();y+=8;sat(genelEtiket(t),para(t.genel)+' TL',true);
   y+=30;g.textAlign='left';g.fillStyle=I;g.font='28px sans-serif';
-  const notlar=[($('tekNot').value||'').trim(),$('gecerli').value?`Bu teklif ${$('gecerli').value} gün geçerlidir.`:''].filter(Boolean).join('\n');
+  const notlar=[kdvNotu(t),($('tekNot').value||'').trim(),$('gecerli').value?`Bu teklif ${$('gecerli').value} gün geçerlidir.`:''].filter(Boolean).join('\n');
   notlar.split('\n').forEach(l=>{if(y<Hh-60){g.fillText(l,50,y,W-100);y+=40}});
   bitir();return sf;
 }
