@@ -92,6 +92,8 @@ body.tamek #tbk{max-height:calc(100vh - 12px)}
 .es{white-space:pre-line}
 #dlg button.sec{background:var(--acc);color:var(--on)}
 button.act small{color:inherit}.pm button{padding:8px 2px;font-size:14px}
+@media (orientation:landscape) and (max-height:620px){#devam0{display:none}}
+body.tamek #devam0{display:none}
 </style></head><body><main>
 <header id="marka"><div class="mk">LEVORSTONE</div><div class="alt">Tezgah kesim planı</div></header>
 <label class="go">Kroki fotoğrafı çek<input type="file" id="cek" accept="image/*" capture="environment" hidden></label>
@@ -169,14 +171,14 @@ const types={tezgah:'Tezgah',ara:'Tezgah arası',davlumbaz:'Davlumbaz arkası',d
 var rowSay=0,konum={},secili=null;
 function addRow(p={}){
   const d=document.createElement('div');d.className='row';
-  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" hidden placeholder="Ek yeri" aria-label="Ek yeri"><span class="n note es"></span><select class="n esn" hidden aria-label="Tezgahla eşleştir"></select><span class="n alin"><b>Ön alın:</b> <label><input type="checkbox" class="af"> Ön</label> <label><input type="checkbox" class="as"> Sol yan</label> <label><input type="checkbox" class="ag"> Sağ yan</label> <input type="checkbox" class="ab" hidden> <label><input type="checkbox" class="a4"> Ada tezgah: dört kenar ön detay</label></span><div class="n pnl"><b class="pn">1</b><input class="et" placeholder="Etiket / not (isteğe bağlı)"></div>';
+  d.innerHTML='<select class="n">'+Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</select><input inputmode="decimal" placeholder="Boy" aria-label="Boy"><input inputmode="decimal" placeholder="En" aria-label="En"><input inputmode="numeric" aria-label="Adet" placeholder="Adet"><button aria-label="Sil">×</button><input class="n" hidden placeholder="Ek yeri" aria-label="Ek yeri"><span class="n note es"></span><select class="n esn" hidden aria-label="Tezgahla eşleştir"></select><span class="n alin"><b>Ön alın:</b> <label><input type="checkbox" class="af"> Ön</label> <label><input type="checkbox" class="as"> Sol yan</label> <label><input type="checkbox" class="ag"> Sağ yan</label> <input type="checkbox" class="ab" hidden> <label><input type="checkbox" class="a4"> Ada tezgah: dört kenar ön detay</label></span><div class="n pnl"><b class="pn">1</b><input class="et" placeholder="Etiket / not (isteğe bağlı)"><button type="button" class="kopya" aria-label="Parçayı kopyala" style="width:44px;padding:8px 0;flex:none">⧉</button></div>';
   const [w,h,a,ek]=d.querySelectorAll('input');ek.value=p.ek||'';
   d.querySelector('select').value=types[p.tip]?p.tip:'diger';
   const al=p.alin||[true,false,false];d.querySelector('.af').checked=!!al[0];d.querySelector('.as').checked=!!al[1];d.querySelector('.ag').checked=!!al[2];d.querySelector('.ab').checked=!!al[3];d.querySelector('.a4').checked=al[0]&&al[1]&&al[2]&&al[3];
   d.querySelector('.a4').onchange=e=>{['.af','.as','.ag','.ab'].forEach(q=>d.querySelector(q).checked=e.target.checked)};
   const gor=()=>{const v=d.querySelector('select').value,k=d.querySelectorAll('input');d.querySelector('.alin').hidden=v!=='tezgah';k[1].inputMode=v==='boru'?'text':'decimal';k[1].placeholder=v==='boru'?'Genişlikler: 80; 90; 80':'En';k[0].placeholder=v==='boru'?'Boy (boş=ara)':'Boy';k[3].hidden=true};d.querySelector('select').onchange=gor;gor();
   w.value=p.boy||'';h.value=p.en||'';a.value=p.adet||1;
-  d.dataset.id='r'+(++rowSay);d.dataset.dl=JSON.stringify(p.dl||[]);{const k=p.konum&&(Array.isArray(p.konum)?{x:p.konum[0],y:p.konum[1]}:p.konum);if(k&&typeof k.x==='number'&&typeof k.y==='number')konum[d.dataset.id]={x:Math.max(0,Math.min(1,k.x)),y:Math.max(0,Math.min(1,k.y))};}d.querySelector('.pn').onclick=()=>parcaSec(d.dataset.id,false,true);d.querySelector('.et').value=p.et||'';d.querySelector('button').onclick=()=>{d.remove();isaretle()};
+  d.dataset.id='r'+(++rowSay);d.dataset.dl=JSON.stringify(p.dl||[]);{const k=p.konum&&(Array.isArray(p.konum)?{x:p.konum[0],y:p.konum[1]}:p.konum);if(k&&typeof k.x==='number'&&typeof k.y==='number')konum[d.dataset.id]={x:Math.max(0,Math.min(1,k.x)),y:Math.max(0,Math.min(1,k.y))};}d.querySelector('.pn').onclick=()=>parcaSec(d.dataset.id,false,true);d.querySelector('.kopya').onclick=()=>{const v=satirVeri(d);addRow(v);const R=document.querySelectorAll('.row'),n=R[R.length-1];d.after(n);isaretle();n.scrollIntoView({block:'center'})};d.querySelector('.et').value=p.et||'';d.querySelector('button').onclick=()=>{d.remove();isaretle()};
   $('list').append(d);
 }
 function load(data){
@@ -278,7 +280,7 @@ function azalt(pl,W,H,k,rot,ms){
 }
 
 
-$('hesap').onclick=()=>{
+$('hesap').onclick=async()=>{
   const alin=num($('alin').value),k=num($('kerf').value),t=num($('trim').value),W=num($('W').value)-2*t,H=num($('H').value)-2*t,rot=!$('damar').checked,ek=$('ek').checked;
   const raw=[],bad=[];
   const araRow=[...document.querySelectorAll('.row')].find(d=>d.querySelector('select').value==='ara'&&num(d.querySelectorAll('input')[1].value)>0),araH=araRow?Math.max(0,num(araRow.querySelectorAll('input')[1].value)-alin):0;
@@ -313,7 +315,8 @@ $('hesap').onclick=()=>{
     const dolu=pl.filter(p=>p.put.length),used=dolu.reduce((a,p)=>a+p.put.reduce((b,q)=>b+q.w*q.h,0),0),fire=dolu.length?100*(1-used/(dolu.length*(W+2*t)*(H+2*t))):0;
     return{pl,uy,rot:r0,mod,n:dolu.length,fire};};
   const iyi=(a,b)=>(b.n<a.n||(b.n===a.n&&b.fire<a.fire-.01))?{...b,mod:a.mod,rot:a.rot,uy:a.uy}:a;
-  const pT=planYap('T');let pY=planYap('Y');pY=iyi(pY,pT);let pF=planYap('F');pF=iyi(pF,pY);planlar={T:pT,Y:pY,F:pF};
+  const dur=t=>{$('out').innerHTML=`<p><b>Hesaplanıyor…</b> ${t}</p>`;return new Promise(r=>setTimeout(r,30))};
+  await dur('1/3 Damar takipli');const pT=planYap('T');await dur('2/3 Aynı yönlü');let pY=planYap('Y');pY=iyi(pY,pT);await dur('3/3 Fire odaklı');let pF=planYap('F');pF=iyi(pF,pY);planlar={T:pT,Y:pY,F:pF};
   const boyTop=tip=>[...document.querySelectorAll('.row')].filter(d=>d.querySelector('select').value===tip).reduce((s,d)=>{const i=d.querySelectorAll('input');return s+(tip==='davlumbaz'?Math.max(num(i[0].value),num(i[1].value)):num(i[0].value))*(num(i[2].value)||1)},0)/1000;
   const iki=v=>v.toFixed(2).replace('.',','),mtT=boyTop('tezgah'),mtA=boyTop('ara'),mtD=boyTop('davlumbaz'),mf=num($('mf').value);
   const mtul=`Metretül: tezgah ${iki(mtT)} + tezgah arası ${iki(mtA)} + davlumbaz arkası ${iki(mtD)} = ${iki(mtT+mtA+mtD)} mtül`+(mf?`, tutar ${Math.round((mtT+mtA+mtD)*mf)} TL`:'');
@@ -326,7 +329,7 @@ $('hesap').onclick=()=>{
     const tc=t/10,cm=plates.map(pl=>({put:pl.put.map(p=>({...p,no:++sira,cuts:[],x:p.x/10,y:p.y/10,dw:p.dw/10,dh:p.dh/10}))}));
     last={plates:cm,t:tc,PW:PWt/10,PH:PHt/10,ozet,mtul,fis:{mtT,mtA,mtD,mf},kalan:plates.flatMap(p=>p.free.map(r=>[Math.floor(r.w-k),Math.floor(r.h-k)])).filter(([a,b])=>Math.max(a,b)>=300&&Math.min(a,b)>=100),uyari,fiyat,k:k/10,dondur:x.rot,elle:false,mod:x.mod,altSinir,sayi:{T:[pT.n,pT.fire],Y:[pY.n,pY.fire],F:[pF.n,pF.fire]}};
     ciz2();};
-  kurPlan=kur;let md=$('plmod').value;if(!planlar[md])md=$('takip').checked?'T':$('damar').checked?'Y':'F';$('plmod').value=md;kur(planlar[md]);$('paylas').hidden=false;$('pdf').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
+  kurPlan=kur;let md=$('plmod').value;if(!planlar[md])md=$('takip').checked?'T':$('damar').checked?'Y':'F';$('plmod').value=md;kur(planlar[md]);planKirli=false;$('paylas').hidden=false;$('pdf').hidden=false;$('stokekle').disabled=false;$('out').scrollIntoView({behavior:'smooth'});
 };
 
 addRow({tip:'tezgah'});
@@ -345,7 +348,7 @@ $('paylas').onclick=async()=>{
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
 };
-var planlar={},kurPlan=null;
+var planlar={},kurPlan=null,planKirli=true;
 const ids=['alin','kerf','W','H','trim','kenar','fiyat','ad','mf','tas','must','tel'];
 const read=()=>{try{return JSON.parse(localStorage.getItem('isler'))||{}}catch(e){return{}}};
 const write=o=>{try{localStorage.setItem('isler',JSON.stringify(o));return true}catch(e){return false}};
@@ -690,6 +693,7 @@ bol[2].insertAdjacentHTML('afterbegin','<div id="fotokap" hidden><div id="kwrap"
 bol[2].insertAdjacentHTML('beforeend','<label id="konl" hidden style="display:block;margin:14px 0;padding:12px;border:3px solid #e11d48;border-radius:8px;color:#e11d48;font-size:20px;font-weight:700"><input type="checkbox" id="konay" style="width:26px;height:26px;vertical-align:middle"> ★ Her ölçüyü krokiyle karşılaştırdım (ZORUNLU)</label><button class="go" id="devam">Devam: kesim planı</button>');
 $('devam').onclick=()=>git(3);
 function isaretle(){
+  planKirli=true;
   const es=eslesme(),rows=[...document.querySelectorAll('.row')],araEn=rows.some(d=>d.querySelector('select').value==='ara'&&num(d.querySelectorAll('input')[1].value)>0);
   rows.forEach((d,ri)=>{const i=d.querySelectorAll('input'),tip=d.querySelector('select').value,boy=num(i[0].value),en=num(i[1].value);
     i[0].classList.toggle('eksik',!boy&&!(tip==='diger'&&en>0&&en<=150)&&!(tip==='boru'&&araEn)&&!(tip==='ara'&&es[ri]!==undefined));
@@ -706,7 +710,7 @@ $('hesap').onclick=()=>{if(!$('konl').hidden&&!$('konay').checked){$('out').text
     $('devam2').onclick=()=>{$('hesap').dataset.cmok=1;$('hesap').onclick();delete $('hesap').dataset.cmok};
     return;
   }
-  asil();};
+  return asil();};
 $('ac').addEventListener('click',()=>{$('konl').hidden=true;const u=foto;goster(u);git(2)});
 git(0);
 async function gemOku(b64,gk,bil){
@@ -930,7 +934,8 @@ function sihirBitir(){
 const denetle0=denetle;
 denetle=function(d){denetle0(d);const kul=[...document.querySelectorAll('.row input'),...$('kenar').value.split(/[;\s]+/).map(v=>({value:v}))].map(x=>num(x.value));sihirbazBaslat(d,[...new Set((d.sayilar||[]).map(num))].filter(v=>v>0&&!kul.some(k=>Math.abs(k-v)<.6)));};
 const asil2=$('hesap').onclick;
-$('hesap').onclick=()=>{const e=document.querySelectorAll('.row input.eksik').length;if(e){$('out').textContent=`${e} ölçü eksik (kırmızı kutular). Parçalar sekmesinde doldurun.`;git(2);return;}asil2();};
+var hesapMesgul=false;
+$('hesap').onclick=async()=>{if(hesapMesgul)return;const e=document.querySelectorAll('.row input.eksik').length;if(e){$('out').textContent=`${e} ölçü eksik (kırmızı kutular). Parçalar sekmesinde doldurun.`;git(2);return;}hesapMesgul=true;try{await asil2()}finally{hesapMesgul=false}};
 { // İşler sekmesi sırası
   const ch=[...bol[5].children],ix=t=>ch.findIndex(c=>c.tagName==='H2'&&c.textContent.startsWith(t));
   const iG=ix('Görünüm'),iK=ix('Kalan'),iY=ix('Kayıtlı');
@@ -1230,7 +1235,7 @@ function kalemCiz(){
   ['isk','kdv'].forEach(i=>$(i).oninput=toplamGoster);['iskb','kdvmod'].forEach(i=>$(i).onchange=toplamGoster);
   dv.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const [ad,u]=b.dataset.k.split('|');kalemler.push({d:ad,q:1,u,f:0});kalemCiz();const kc=document.querySelectorAll('.kc'),son=kc[kc.length-1];son.scrollIntoView({block:'center'});son.querySelector(ad?'.kf':'.kd').focus()});
   teklifSifirla();
-  const git0=git;git=function(i){git0(i);curTab=i;tamekGuncelle();if(i===4)teklifYenile()};
+  const git0=git;git=function(i){git0(i);curTab=i;tamekGuncelle();if(i===4)teklifYenile();if(i===3&&planKirli&&!hesapMesgul&&document.querySelector('.row')&&($('konl').hidden||$('konay').checked)&&!document.querySelector('.row input.eksik'))setTimeout(()=>$('hesap').onclick(),60)};
 }
 async function teklifSayfalar(){
   const W=1240,Hh=1754,B='#7b1e2b',I='#2a1216',t=topSonuc(),sf=[];
@@ -1315,4 +1320,38 @@ $('dtamam').onclick=()=>{
   yedek();if(dd.i>=0)Object.assign(cz[dd.i],q);else cz.push({t:'delik',x:dd.x,y:dd.y,w:150,h:96,...q});
   $('dlg').hidden=true;sakla();ciz();
 };
+
+function satirVeri(d){const i=d.querySelectorAll('input');return{tip:d.querySelector('select').value,boy:i[0].value,en:i[1].value,adet:i[2].value,ek:i[3].value,et:d.querySelector('.et').value,dl:JSON.parse(d.dataset.dl||'[]'),alin:['.af','.as','.ag','.ab'].map(q=>d.querySelector(q).checked)}}
+const YEDEK_ANAHTAR=['isler','stok','taslar','isno','firma','logo','tema','tuval','cizim'];
+function yedekVeri(){const d={};YEDEK_ANAHTAR.forEach(k=>{try{const v=localStorage.getItem(k);if(v!==null)d[k]=v}catch(e){}});return{app:'levorstone',v:1,tarih:new Date().toISOString(),data:d}}
+async function dosyaVer(obj,ad){const f=new File([JSON.stringify(obj)],ad,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=ad;a.click();}
+function yedekYukle(o){
+  if(!o||o.app!=='levorstone')throw new Error('format');
+  const cur=read();let n=0;const gel=o.data?JSON.parse(o.data.isler||'{}'):(o.isler||{});
+  for(const [ad,j] of Object.entries(gel)){let a=ad;while(cur[a])a+=' (yedek)';cur[a]=j;n++}
+  write(cur);
+  if(o.data){
+    try{const st=JSON.parse(o.data.stok||'[]');if(st.length)stokYaz([...stokOku(),...st])}catch(e){}
+    try{const ta=JSON.parse(o.data.taslar||'{}');tasYaz({...ta,...tasOku()})}catch(e){}
+    try{if(o.data.isno){const a=JSON.parse(o.data.isno),b=JSON.parse(localStorage.getItem('isno')||'{}');if(!b.y||a.y>b.y||(a.y===b.y&&a.n>b.n))localStorage.setItem('isno',o.data.isno)}}catch(e){}
+    try{if(o.data.firma&&!localStorage.getItem('firma')){localStorage.setItem('firma',o.data.firma);$('firma').value=o.data.firma}if(o.data.logo&&!localStorage.getItem('logo')){localStorage.setItem('logo',o.data.logo);logoGoster(o.data.logo)}}catch(e){}
+  }
+  list();return n;
+}
+{
+  const d=document.createElement('div');d.id='yedekbolum';
+  d.innerHTML=`<h2>Yedekleme</h2><p class="note">Telefon bozulur veya tarayıcı verisi silinirse işleriniz gider. Düzenli yedek alın. API anahtarları yedeğe girmez.</p>
+  <button id="yedekal">💾 Tüm verileri yedekle (dosya)</button>
+  <button id="isdisa" style="margin-top:6px">📤 Seçili işi dışa aktar</button>
+  <label class="btn">📥 Yedekten / dosyadan yükle<input type="file" id="yedekdosya" accept="application/json,.json" hidden></label>
+  <p class="note" id="yedekmsg"></p>`;
+  bol[5].append(d);
+  $('yedekal').onclick=()=>{dosyaVer(yedekVeri(),'levorstone-yedek-'+new Date().toISOString().slice(0,10)+'.json');$('yedekmsg').textContent='Yedek dosyası hazırlandı: paylaşım menüsünden kaydedin veya gönderin.'};
+  $('isdisa').onclick=()=>{const ad=$('isler').value,j=read()[ad];if(!j){$('yedekmsg').textContent='Önce listeden bir kayıtlı iş seçin.';return}dosyaVer({app:'levorstone',v:1,isler:{[ad]:j}},('is-'+(j.no||ad)+'.json').replace(/[^\w.\-çğıöşüÇĞİÖŞÜ]+/g,'_'));$('yedekmsg').textContent='İş dosyası hazırlandı.'};
+  $('yedekdosya').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=yedekYukle(JSON.parse(await f.text()));$('yedekmsg').textContent=`${n} iş yüklendi (aynı adlı iş varsa “(yedek)” eklendi).`}catch(err){$('yedekmsg').textContent='Bu dosya LEVORSTONE yedeği gibi görünmüyor.'}};
+}
+{
+  const b0=document.createElement('button');b0.id='devam0';b0.className='go';b0.textContent='Devam: parçalar →';b0.onclick=()=>git(2);$('czpay').after(b0);
+  const b3=document.createElement('button');b3.id='devam3';b3.className='go';b3.textContent='Devam: teklif →';b3.onclick=()=>git(4);$('pdf').after(b3);
+}
 </script></body></html>
